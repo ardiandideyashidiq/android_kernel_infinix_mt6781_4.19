@@ -716,6 +716,25 @@
 	        output-low;
 	    };
 	};
+
+	camaf_default: camaf_default {
+	};
+
+	camaf_m1_gpio_on: camaf_m1_gpio_on {
+	    pins_cmd_dat {
+	        pinmux = <0x1700>;
+	        slew-rate = <0x01>;
+	        output-high;
+	    };
+	};
+
+	camaf_m1_gpio_off: camaf_m1_gpio_off {
+	    pins_cmd_dat {
+	        pinmux = <0x1700>;
+	        slew-rate = <0x01>;
+	        output-low;
+	    };
+	};
 };
 
 &odm {
@@ -741,6 +760,14 @@
 	    pinctrl-0 = <&ocp81375default>;
 	    pinctrl-1 = <&ocp81375hwen_high>;
 	    pinctrl-2 = <&ocp81375hwen_low>;
+	    status = "okay";
+	};
+	camera_af_hw_node {
+	    compatible = "mediatek,camera_af_lens";
+	    pinctrl-names = "camaf_default", "camaf_m1_gpio_on", "camaf_m1_gpio_off";
+	    pinctrl-0 = <&camaf_default>;
+	    pinctrl-1 = <&camaf_m1_gpio_on>;
+	    pinctrl-2 = <&camaf_m1_gpio_off>;
 	    status = "okay";
 	};
 };
