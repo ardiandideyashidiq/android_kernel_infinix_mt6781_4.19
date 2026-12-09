@@ -183,7 +183,7 @@ static void camaf_power_init(void)
 
 	/* check if customer camera node defined */
 	node = of_find_compatible_node(
-		NULL, NULL, "mediatek,imgsensor");
+		NULL, NULL, "mediatek,camera_af_lens");
 
 	if (node) {
 		kd_node = lens_device->of_node;
