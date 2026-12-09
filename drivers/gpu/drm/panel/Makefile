@@ -72,3 +72,4 @@ obj-$(CONFIG_DRM_PANEL_RAYDIUM_RM692H0) += panel-raydium-rm692h0-cmd-120hz.o
 obj-$(CONFIG_DRM_PANEL_DSI_K6T_38_0C_0A_DSC_VDO) += dsi_k6t_38_0c_0a_dsc_vdo.o
 obj-$(CONFIG_DRM_PANEL_VIRTUAL_DSI_VDO_DEFAULT) += virtual_dsi_vdo_default.o
 obj-$(CONFIG_DRM_PANEL_NT36672C_FHDP_DSI_VDO_TXD_BOE_120HZ_X697) += panel-nt36672c-fhdp-dsi-vdo-txd-boe-120hz-x697.o
+obj-$(CONFIG_DRM_PANEL_EDO_ILI7835A_FHDP_DSI_CMD_X670) += panel-edo-ili7835a-fhdp-dsi-cmd-x670.o

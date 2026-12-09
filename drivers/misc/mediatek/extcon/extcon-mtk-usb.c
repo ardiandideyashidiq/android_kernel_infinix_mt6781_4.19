@@ -627,6 +627,12 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 		of_property_read_bool(dev->of_node,
 			"mediatek,bypss-typec-sink");
 
+	extcon->fake_typec_otg_detect =
+		of_property_read_bool(dev->of_node,
+			"fake_typec_otg_detect");
+	dev_info(dev, "%s: fake_typec_otg_detect = %d\n",
+		__func__, extcon->fake_typec_otg_detect);
+
 	extcon->extcon_wq = create_singlethread_workqueue("extcon_usb");
 	if (!extcon->extcon_wq)
 		return -ENOMEM;

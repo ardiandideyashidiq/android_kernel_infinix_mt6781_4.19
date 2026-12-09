@@ -1,0 +1,275 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Device Tree Overlay for Infinix Note 12 (X670, MT6781)
+ * Derived from stock X670 dtbo/dts/0.dts and live_devicetree.dts.
+ */
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/gpio/gpio.h>
+
+&pio {
+	lcm_rst_out1_gpio: lcm_rst_out1_gpio {
+		pins_cmd_dat {
+			pinmux = <0x6300>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	lcm_rst_out0_gpio: lcm_rst_out0_gpio {
+		pins_cmd_dat {
+			pinmux = <0x6300>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	lcm_dsi_te: lcm_dsi_te {
+		pins_cmd_dat {
+			pinmux = <0x6101>;
+		};
+	};
+
+	eint0default: eint0default {
+	};
+
+	ctpeint: ctpeint@0 {
+		pins_cmd_dat {
+			pinmux = <0xf00>;
+			slew-rate = <0>;
+			bias-pull-up = <11>;
+		};
+	};
+
+	eintoutput0: eintoutput0 {
+		pins_cmd_dat {
+			pinmux = <0xf00>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	eintoutput1: eintoutput1 {
+		pins_cmd_dat {
+			pinmux = <0xf00>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	rstoutput0: rstoutput0 {
+		pins_cmd_dat {
+			pinmux = <0x1000>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	rstoutput1: rstoutput1 {
+		pins_cmd_dat {
+			pinmux = <0x1000>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	vddoff: vddoff {
+		pins_cmd_dat {
+			pinmux = <0xa900>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	vddon: vddon {
+		pins_cmd_dat {
+			pinmux = <0xa900>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+};
+
+&mtkfb {
+	pinctrl-names = "lcm_rst_out1_gpio", "lcm_rst_out0_gpio", "mode_te_te";
+	pinctrl-0 = <&lcm_rst_out1_gpio>;
+	pinctrl-1 = <&lcm_rst_out0_gpio>;
+	pinctrl-2 = <&lcm_dsi_te>;
+	status = "okay";
+};
+
+&dispsys_config {
+	pinctrl-names = "lcm_rst_out1_gpio", "lcm_rst_out0_gpio", "mode_te_te";
+	pinctrl-0 = <&lcm_rst_out1_gpio>;
+	pinctrl-1 = <&lcm_rst_out0_gpio>;
+	pinctrl-2 = <&lcm_dsi_te>;
+	status = "okay";
+};
+
+&dsi0 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	panel1@0 {
+		compatible = "ili7835a,fhdp,dsi,cmd,edo,edo,x670";
+		reg = <0>;
+		reset-gpios = <&pio 99 0>;
+		bias-gpios = <&pio 170 0>;
+		pinctrl-names = "default";
+
+		port {
+			panel_in1: endpoint {
+				remote-endpoint = <&dsi_out>;
+			};
+		};
+	};
+
+	ports {
+		port {
+			dsi_out: endpoint {
+				remote-endpoint = <&panel_in1>;
+			};
+		};
+	};
+};
+
+&dsi_te {
+	interrupt-parent = <&pio>;
+	interrupts = <97 IRQ_TYPE_EDGE_RISING 97 0>;
+	status = "okay";
+};
+
+&touch {
+	compatible = "mediatek,touch";
+	interrupt-parent = <&pio>;
+	interrupts = <15 IRQ_TYPE_EDGE_FALLING 15 0>;
+	tpd-resolution = <1080 2400>;
+	use-tpd-button = <0>;
+	tpd-max-touch-num = <10>;
+	tpd-filter-enable = <0>;
+	tpd-filter-pixel-density = <168>;
+	pinctrl-names = "default", "state_eint_as_int", "state_eint_output0",
+			"state_eint_output1", "state_rst_output0",
+			"state_rst_output1", "state_vdd_disable",
+			"state_vdd_enable";
+	pinctrl-0 = <&eint0default>;
+	pinctrl-1 = <&ctpeint>;
+	pinctrl-2 = <&eintoutput0>;
+	pinctrl-3 = <&eintoutput1>;
+	pinctrl-4 = <&rstoutput0>;
+	pinctrl-5 = <&rstoutput1>;
+	pinctrl-6 = <&vddoff>;
+	pinctrl-7 = <&vddon>;
+	status = "okay";
+};
+
+&i2c0 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	cap_touch@38 {
+		compatible = "mediatek,cap_touch";
+		reg = <0x38>;
+		status = "okay";
+	};
+};
+
+&extcon_usb {
+	charger = <&mt_charger>;
+	id-gpios = <&pio 83 0>;
+	fake_typec_otg_detect;
+	io-channels = <&auxadc 5>;
+	io-channel-names = "AUX_CHG";
+};
+
+&i2c5 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	rt-swchg@53 {
+		compatible = "richtek,swchg";
+		reg = <0x53>;
+		status = "okay";
+		rt,intr_gpio_num = <4>;
+		rt,intr_gpio = <&pio 4 0>;
+		hvdcp20_dp_gpio = <&pio 166 0>;
+		tc30_dm_gpio = <&pio 173 0>;
+
+		rt9471 {
+			charger_name = "primary_chg";
+			chg_alias_name = "rt9471_chg";
+			rm-slave-addr = [53];
+			rm-name = "rt9471";
+			interrupt-names = "wdt", "chg_mivr", "vac_ov",
+					  "otg_fault", "chg_rdy", "chg_done",
+					  "aicc_done", "pe_done", "chg_tout",
+					  "ieoc", "rechg", "chg_batov";
+			vac_ovp = <14000000>;
+			mivr = <4400000>;
+			aicr = <500000>;
+			cv = <4450000>;
+			ichg = <2000000>;
+			ieoc = <150000>;
+			safe_tmr = <10>;
+			wdt = <40>;
+			mivr_track = <0>;
+			en_safe_tmr;
+			en_te;
+			en_jeita;
+			ceb_invert;
+		};
+	};
+
+	rt9759_master@66 {
+		compatible = "richtek,rt9759";
+		status = "okay";
+		reg = <0x66>;
+		rm_name = "rt9759";
+		rm_slave_addr = [65];
+		rt9759,intr-gpios = <&pio 6 0>;
+
+		standalone {
+			chg_name = "primary_divider_chg";
+			vbatovp = <4550000>;
+			vbatovp_alm = <4450000>;
+			ibatocp = <7100000>;
+			ibatocp_alm = <7000000>;
+			ibatucp_alm = <1000000>;
+			vbusovp = <11000000>;
+			vbusovp_alm = <10500000>;
+			ibusocp = <3600000>;
+			ibusocp_alm = <3500000>;
+			tbat_alm = <70>;
+			tdie_alm = <115>;
+			tsbus_flt = <2500>;
+			tsbat_flt = <2500>;
+			vac_ovp = <14000000>;
+			sense_r_mohm = <5>;
+			ibat_reg = <6000000>;
+			vbat_reg = <4450000>;
+			vdrop_min = <200>;
+			vdrop_deglitch = <500>;
+			ss_timeout = <1>;
+			wd_timeout = <0>;
+			ibus_low_dg = <1000>;
+			en_vbat_reg;
+			en_ibat_reg;
+		};
+	};
+};
+
+&i2c6 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	awinic_haptic@58 {
+		compatible = "awinic,awinic_haptic";
+		reg = <0x58>;
+		status = "okay";
+		reset-gpio = <&pio 53 0>;
+		irq-gpio = <&pio 0 0>;
+	};
+};

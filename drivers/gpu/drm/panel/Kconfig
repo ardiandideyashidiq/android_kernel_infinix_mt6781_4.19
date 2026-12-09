@@ -782,3 +782,12 @@ config DRM_PANEL_NT36672C_FHDP_DSI_VDO_TXD_BOE_120HZ_X697
 	help
 	  Say Y here to enable support for Novatek NT36672C FHD+ 120Hz Video Mode
 	  display panel with BOE glass on Infinix Note 11 Pro / Note 11S (X697/X698/sword).
+
+config DRM_PANEL_EDO_ILI7835A_FHDP_DSI_CMD_X670
+	bool "EDO ILI7835A FHD+ CMD AMOLED panel for Infinix X670"
+	depends on OF
+	depends on DRM_MIPI_DSI
+	depends on BACKLIGHT_CLASS_DEVICE
+	help
+	  Say Y here to enable support for EDO ILI7835A FHD+ 60Hz Command Mode
+	  AMOLED display panel on Infinix Note 12 (X670).
