@@ -425,7 +425,7 @@ static kal_uint16 read_cmos_sensor_8(kal_uint32 addr)
 	kal_uint16 get_byte = 0;
 	char pusendcmd[2] = { (char)(addr >> 8), (char)(addr & 0xFF) };
 
-	iReadRegI2C(pusendcmd, 2, (u8 *) &get_byte, 1, 0x5a);
+	iReadRegI2C(pusendcmd, 2, (u8 *) &get_byte, 1, imgsensor.i2c_write_id);
 	return get_byte;
 }
 
