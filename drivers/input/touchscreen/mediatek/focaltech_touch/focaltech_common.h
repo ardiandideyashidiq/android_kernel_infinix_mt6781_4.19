@@ -48,6 +48,9 @@
 #define FTS_CHIP_TYPE_MAPPING                                                  \
 	{                                                                      \
 		{                                                              \
+			0x89, 0x54, 0x52, 0x54, 0x52, 0x00, 0x00, 0x54, 0x5C   \
+		},                                                             \
+		{                                                              \
 			0x10, 0x82, 0x01, 0x80, 0x06, 0x80, 0xC6, 0x80, 0xB6   \
 		}                                                              \
 	}

@@ -87,6 +87,7 @@
 #define _FT5446DQS_XXX 0x5446D482
 
 #define _FT3518 0x35180481
+#define _FT3519 0x35190489
 #define _FT3558 0x35580481
 #define _FT3528 0x35280481
 #define _FT5536 0x55360481
@@ -114,7 +115,7 @@
 /*
  * choose your ic chip type of focaltech
  */
-#define FTS_CHIP_TYPE _FT8201
+#define FTS_CHIP_TYPE _FT3519
 
 /******************* Enables *********************/
 /*********** 1 to enable, 0 to disable ***********/
