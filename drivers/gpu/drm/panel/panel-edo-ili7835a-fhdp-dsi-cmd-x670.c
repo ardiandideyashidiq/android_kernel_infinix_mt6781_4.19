@@ -392,7 +392,7 @@ static struct mipi_dsi_driver ili7835a_driver = {
 	.probe = ili7835a_probe,
 	.remove = ili7835a_remove,
 	.driver = {
-		.name = "panel-edo-ili7835a-fhdp-dsi-cmd-x670",
+		.name = "panel-ili7835a-fhdp-dsi-cmd-edo-edo-x670",
 		.owner = THIS_MODULE,
 		.of_match_table = ili7835a_of_match,
 	},
