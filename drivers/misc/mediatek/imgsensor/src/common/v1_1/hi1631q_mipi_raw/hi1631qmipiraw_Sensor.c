@@ -969,7 +969,6 @@ static kal_uint16 hi1631q_preview_setting[] = {
 	0x1028, 0x0b04,
 	0x102a, 0x0507,
 	0x102c, 0x0a0a,
-	0x0b00, 0x0100,
 };
 
 static kal_uint16 hi1631q_capture_30_setting[] = {
@@ -1067,7 +1066,6 @@ static kal_uint16 hi1631q_capture_30_setting[] = {
 	0x1028, 0x1207,
 	0x102a, 0x0a0d,
 	0x102c, 0x0a0a,
-	0x0b00, 0x0100,
 };
 
 static kal_uint16 hi1631q_capture_setting[] = {
@@ -1285,7 +1283,6 @@ static kal_uint16 hi1631q_normal_video_setting[] = {
 	0x1028, 0x0b04,
 	0x102a, 0x0507,
 	0x102c, 0x0a0a,
-	0x0b00, 0x0100,
 };
 
 static kal_uint16 hi1631q_hs_video_setting[] = {
@@ -1383,7 +1380,6 @@ static kal_uint16 hi1631q_hs_video_setting[] = {
 	0x1028, 0x0b04,
 	0x102a, 0x0507,
 	0x102c, 0x0a0a,
-	0x0b00, 0x0100,
 };
 
 static kal_uint16 hi1631q_slim_video_setting[] = {
@@ -1481,7 +1477,6 @@ static kal_uint16 hi1631q_slim_video_setting[] = {
 	0x1028, 0x0b04,
 	0x102a, 0x0507,
 	0x102c, 0x0a0a,
-	0x0b00, 0x0100,
 };
 
 static void sensor_init(void)
