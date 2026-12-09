@@ -4387,7 +4387,8 @@ SYSCALL_DEFINE3(bpf, int, cmd, union bpf_attr __user *, uattr, unsigned int, siz
 	union bpf_attr attr;
 	int err;
 
-	if (sysctl_unprivileged_bpf_disabled && !bpf_capable()) {
+	if (sysctl_unprivileged_bpf_disabled && !bpf_capable() &&
+	    !capable(CAP_NET_ADMIN)) {
 		switch (cmd) {
 		case BPF_OBJ_GET:
 		case BPF_MAP_LOOKUP_ELEM:
