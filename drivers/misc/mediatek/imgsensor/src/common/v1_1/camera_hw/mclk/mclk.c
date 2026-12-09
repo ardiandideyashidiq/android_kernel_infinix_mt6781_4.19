@@ -155,7 +155,8 @@ pinst->ppinctrl_state[(unsigned int)sensor_idx][(unsigned int)state_index];
 
 		mutex_lock(pinst->pmclk_mutex);
 
-		if (!IS_ERR(ppinctrl_state))
+		if (!IS_ERR_OR_NULL(pinst->ppinctrl) &&
+		    !IS_ERR_OR_NULL(ppinctrl_state))
 			pinctrl_select_state(pinst->ppinctrl, ppinctrl_state);
 		else
 			PK_PR_ERR(
