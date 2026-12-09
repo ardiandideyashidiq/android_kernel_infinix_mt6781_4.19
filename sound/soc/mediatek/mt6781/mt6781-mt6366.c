@@ -242,6 +242,11 @@ static u32 tran_extamp_mode = 2;
 static u32 tran_extamp_speech_mode = 2;
 static u32 tran_receiver_mode = 6;
 static bool tran_extamp_inited;
+#if defined(CONFIG_SND_SOC_FS1599)
+extern int g_tran_pa_type;
+extern void fsm_speaker_onn(void);
+extern void fsm_speaker_off(void);
+#endif
 static bool tran_extamp_on;
 static bool tran_2n1_rcv_on;
 static bool tran_loopback_on;
@@ -450,6 +455,10 @@ static int mt6781_mt6366_spk_amp_event(struct snd_soc_dapm_widget *w,
 	case SND_SOC_DAPM_POST_PMU:
 		/* spk amp on control (40ms settle handled inside silent depop window) */
 		tran_extamp_switch(card->dev, true);
+#if defined(CONFIG_SND_SOC_FS1599)
+		if (g_tran_pa_type == 1)
+			fsm_speaker_onn();
+#endif
 #if defined(CONFIG_SND_SOC_DSPK_LOL_HP)
 		if (1 == spk_amp_mode) {
 			pr_info("%s(), spk_amp_audio_krcv()\n", __func__);
@@ -477,6 +486,10 @@ static int mt6781_mt6366_spk_amp_event(struct snd_soc_dapm_widget *w,
 	case SND_SOC_DAPM_PRE_PMD:
 		/* spk amp off control */
 		tran_extamp_switch(card->dev, false);
+#if defined(CONFIG_SND_SOC_FS1599)
+		if (g_tran_pa_type == 1)
+			fsm_speaker_off();
+#endif
 #if defined(CONFIG_SND_SOC_DSPK_LOL_HP)
 		pr_info("%s(), spk_amp_audio_off()\n", __func__);
 		#if defined(CONFIG_SND_SOC_AW87XXX)
@@ -592,7 +605,6 @@ static const struct snd_soc_dapm_route mt6781_mt6366_routes[] = {
 };
 
 #if defined(CONFIG_SND_SOC_FS1599)
-extern int g_tran_pa_type;
 extern void fsm_add_card_controls(struct snd_soc_card *card);
 
 static const char *const tran_pa_type_str[] = {
