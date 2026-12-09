@@ -794,7 +794,7 @@
 };
 
 &i2c2 {
-	#address-cells = <&extldodefault>;
+	#address-cells = <1>;
 	#size-cells = <0x00>;
 	clock-frequency = <0x61a80>;
 	mediatek,use-open-drain;
@@ -807,7 +807,7 @@
 
 	camera_main@36 {
 	    compatible = "mediatek,camera_main";
-	    reg = <&cam0_1>;
+	    reg = <0x36>;
 	    status = "okay";
 	};
 
@@ -819,18 +819,21 @@
 
 	camera_eeprom0@50 {
 	    compatible = "mediatek,camera_eeprom";
-	    reg = <&camera_pins_cam3_mclk_4ma>;
+	    reg = <0x50>;
 	    status = "okay";
 	};
 
 	camera_eeprom1@51 {
 	    compatible = "mediatek,camera_eeprom";
-	    reg = <&camera_pins_cam3_mclk_6ma>;
+	    reg = <0x51>;
 	    status = "okay";
 	};
 };
 
 &i2c3 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
 	strobe_main@63 {
 	    compatible = "mediatek,strobe_main";
 	    reg = <0x63>;
@@ -839,7 +842,7 @@
 };
 
 &i2c4 {
-	#address-cells = <&extldodefault>;
+	#address-cells = <1>;
 	#size-cells = <0x00>;
 	clock-frequency = <0x61a80>;
 	mediatek,use-open-drain;
