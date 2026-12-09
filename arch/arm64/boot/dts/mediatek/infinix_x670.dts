@@ -179,6 +179,24 @@
 	};
 };
 
+&i2c3 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clock-frequency = <400000>;
+
+	fs15xx_pa@34 {
+		compatible = "foursemi,fs15xx";
+		reg = <0x34>;
+		status = "okay";
+	};
+
+	fs15xx_pa@35 {
+		compatible = "foursemi,fs15xx";
+		reg = <0x35>;
+		status = "okay";
+	};
+};
+
 &extcon_usb {
 	charger = <&mt_charger>;
 	id-gpios = <&pio 83 0>;
