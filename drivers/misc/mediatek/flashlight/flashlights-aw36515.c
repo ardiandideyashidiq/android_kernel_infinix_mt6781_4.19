@@ -757,13 +757,140 @@ static struct platform_driver aw36515_platform_driver = {
 	},
 };
 
+static struct class *rgt_torch_class;
+static struct device *rgt_torch_dev;
+static unsigned int rgt_torch_level;
+
+static struct class *rgt_sub_torch_class;
+static struct device *rgt_sub_torch_dev;
+static unsigned int rgt_sub_torch_level;
+
+static void aw36515_rgt_set_torch(int channel, unsigned int mode)
+{
+	int level;
+
+	if (!aw36515_i2c_client)
+		return;
+
+	if (mode == 0 || mode >= 11) {
+		aw36515_disable(channel);
+		return;
+	}
+
+	level = (int)mode - 1;
+	if (level >= AW36515_LEVEL_TORCH)
+		level = AW36515_LEVEL_TORCH - 1;
+	if (level < 0)
+		level = 0;
+
+	aw36515_pinctrl_set(AW36515_PINCTRL_PIN_HWEN,
+			    AW36515_PINCTRL_PINSTATE_HIGH);
+	aw36515_init();
+	aw36515_set_level(channel, level);
+	aw36515_enable(channel);
+}
+
+static ssize_t torch_level_show(struct device *dev,
+				struct device_attribute *attr, char *buf)
+{
+	return sprintf(buf, "%u\n", rgt_torch_level);
+}
+
+static ssize_t torch_level_store(struct device *dev,
+				 struct device_attribute *attr,
+				 const char *buf, size_t size)
+{
+	unsigned int mode = 0;
+
+	if (kstrtouint(buf, 10, &mode) < 0)
+		return -EINVAL;
+
+	rgt_torch_level = (mode >= 11) ? 0 : mode;
+	/* Rear flash is channel 1 (AW36515_CHANNEL_CH2) on X670 */
+	aw36515_rgt_set_torch(AW36515_CHANNEL_CH2, mode);
+	return size;
+}
+
+static DEVICE_ATTR(torch_level, 0664, torch_level_show, torch_level_store);
+
+static ssize_t sub_torch_level_show(struct device *dev,
+				    struct device_attribute *attr, char *buf)
+{
+	return sprintf(buf, "%u\n", rgt_sub_torch_level);
+}
+
+static ssize_t sub_torch_level_store(struct device *dev,
+				     struct device_attribute *attr,
+				     const char *buf, size_t size)
+{
+	unsigned int mode = 0;
+
+	if (kstrtouint(buf, 10, &mode) < 0)
+		return -EINVAL;
+
+	rgt_sub_torch_level = (mode >= 11) ? 0 : mode;
+	/* Front flash is channel 0 (AW36515_CHANNEL_CH1) on X670 */
+	aw36515_rgt_set_torch(AW36515_CHANNEL_CH1, mode);
+	return size;
+}
+
+static DEVICE_ATTR(sub_torch_level, 0664,
+		   sub_torch_level_show, sub_torch_level_store);
+
+static int __init rgt_torch_level_init(void)
+{
+	rgt_torch_class = class_create(THIS_MODULE, "torch");
+	if (IS_ERR(rgt_torch_class)) {
+		rgt_torch_class = NULL;
+		return 0;
+	}
+	rgt_torch_dev = device_create(rgt_torch_class, NULL, 0, NULL, "torch");
+	if (IS_ERR_OR_NULL(rgt_torch_dev)) {
+		rgt_torch_dev = NULL;
+		return 0;
+	}
+	device_create_file(rgt_torch_dev, &dev_attr_torch_level);
+	return 0;
+}
+
+static int __init rgt_sub_torch_level_init(void)
+{
+	rgt_sub_torch_class = class_create(THIS_MODULE, "sub_torch");
+	if (IS_ERR(rgt_sub_torch_class)) {
+		rgt_sub_torch_class = NULL;
+		return 0;
+	}
+	rgt_sub_torch_dev = device_create(rgt_sub_torch_class, NULL, 0, NULL,
+					  "sub_torch");
+	if (IS_ERR_OR_NULL(rgt_sub_torch_dev)) {
+		rgt_sub_torch_dev = NULL;
+		return 0;
+	}
+	device_create_file(rgt_sub_torch_dev, &dev_attr_sub_torch_level);
+	return 0;
+}
+
 static int __init flashlight_aw36515_init(void)
 {
+	rgt_torch_level_init();
+	rgt_sub_torch_level_init();
 	return platform_driver_register(&aw36515_platform_driver);
 }
 
 static void __exit flashlight_aw36515_exit(void)
 {
+	if (rgt_torch_dev) {
+		device_remove_file(rgt_torch_dev, &dev_attr_torch_level);
+		device_unregister(rgt_torch_dev);
+	}
+	if (rgt_torch_class)
+		class_destroy(rgt_torch_class);
+	if (rgt_sub_torch_dev) {
+		device_remove_file(rgt_sub_torch_dev, &dev_attr_sub_torch_level);
+		device_unregister(rgt_sub_torch_dev);
+	}
+	if (rgt_sub_torch_class)
+		class_destroy(rgt_sub_torch_class);
 	platform_driver_unregister(&aw36515_platform_driver);
 }
 
