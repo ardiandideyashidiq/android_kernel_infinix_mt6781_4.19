@@ -772,7 +772,7 @@ static void aw36515_rgt_set_torch(int channel, unsigned int mode)
 	if (!aw36515_i2c_client)
 		return;
 
-	if (mode == 0 || mode >= 11) {
+	if (mode == 0) {
 		aw36515_disable(channel);
 		if (!(aw36515_reg_enable &
 		      (AW36515_MASK_ENABLE_LED1 | AW36515_MASK_ENABLE_LED2)))
@@ -781,7 +781,29 @@ static void aw36515_rgt_set_torch(int channel, unsigned int mode)
 		return;
 	}
 
-	level = (int)mode - 1;
+	/*
+	 * Transsion Control Center / SystemUI writes:
+	 *   0        : OFF
+	 *   1..10    : 10-step torch brightness
+	 *   100      : ON at default brightness
+	 *   101..120 : 20-step torch brightness slider
+	 *   500..549 : 50-step torch brightness slider
+	 *   700..899 : factory duty preset
+	 *   1000+    : timed/strobe torch ON
+	 */
+	if (mode >= 700 && mode <= 899)
+		return;
+	else if (mode <= 10)
+		level = (int)mode - 1;
+	else if (mode == 100)
+		level = AW36515_LEVEL_TORCH - 1;
+	else if (mode >= 101 && mode <= 120)
+		level = (int)((mode - 101) * (AW36515_LEVEL_TORCH - 1) / 19);
+	else if (mode >= 500 && mode <= 549)
+		level = (int)((mode - 500) * (AW36515_LEVEL_TORCH - 1) / 49);
+	else
+		level = AW36515_LEVEL_TORCH - 1;
+
 	if (level >= AW36515_LEVEL_TORCH)
 		level = AW36515_LEVEL_TORCH - 1;
 	if (level < 0)
@@ -814,7 +836,7 @@ static ssize_t torch_level_store(struct device *dev,
 	if (kstrtouint(buf, 10, &mode) < 0)
 		return -EINVAL;
 
-	rgt_torch_level = (mode >= 11) ? 0 : mode;
+	rgt_torch_level = mode;
 	/* Rear flash is channel 1 (AW36515_CHANNEL_CH2) on X670 */
 	aw36515_rgt_set_torch(AW36515_CHANNEL_CH2, mode);
 	return size;
@@ -837,7 +859,7 @@ static ssize_t sub_torch_level_store(struct device *dev,
 	if (kstrtouint(buf, 10, &mode) < 0)
 		return -EINVAL;
 
-	rgt_sub_torch_level = (mode >= 11) ? 0 : mode;
+	rgt_sub_torch_level = mode;
 	/* Front flash is channel 0 (AW36515_CHANNEL_CH1) on X670 */
 	aw36515_rgt_set_torch(AW36515_CHANNEL_CH1, mode);
 	return size;
