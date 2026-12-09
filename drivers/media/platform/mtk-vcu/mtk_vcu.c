@@ -1889,6 +1889,7 @@ static long mtk_vcu_unlocked_ioctl(struct file *file, unsigned int cmd,
 		ret = vcu_ipi_get_len(vcu_dev, arg, 80UL);
 		break;
 	case VCU_GET_LOG_OBJECT:
+	case 0x4404760b:
 		ret = vcu_log_get(vcu_dev, arg);
 		break;
 	case VCU_MVA_ALLOCATION:
@@ -2090,6 +2091,7 @@ static long mtk_vcu_unlocked_compat_ioctl(struct file *file, unsigned int cmd,
 	case VCU_GET_OBJECT:
 	case 0xc050760a:
 	case VCU_GET_LOG_OBJECT:
+	case 0x4404760b:
 	case VCU_GCE_SET_CMD_FLUSH:
 	case VCU_GCE_WAIT_CALLBACK:
 		share_data32 = compat_ptr((uint32_t)arg);
