@@ -243,12 +243,14 @@ static int ili7835a_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 		void *handle, unsigned int level)
 {
 	char bl_tb[] = { 0x51, 0x00, 0x00 };
+	unsigned int bl_level;
 
-	if (level > 4095)
-		level = 4095;
+	if (level > 255)
+		level = 255;
 
-	bl_tb[1] = (level >> 8) & 0x0f;
-	bl_tb[2] = level & 0xff;
+	bl_level = (level * 1023) / 255;
+	bl_tb[1] = (bl_level >> 8) & 0x03;
+	bl_tb[2] = bl_level & 0xff;
 
 	if (!cb)
 		return -1;
