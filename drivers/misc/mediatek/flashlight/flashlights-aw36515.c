@@ -774,6 +774,10 @@ static void aw36515_rgt_set_torch(int channel, unsigned int mode)
 
 	if (mode == 0 || mode >= 11) {
 		aw36515_disable(channel);
+		if (!(aw36515_reg_enable &
+		      (AW36515_MASK_ENABLE_LED1 | AW36515_MASK_ENABLE_LED2)))
+			aw36515_pinctrl_set(AW36515_PINCTRL_PIN_HWEN,
+					    AW36515_PINCTRL_PINSTATE_LOW);
 		return;
 	}
 
@@ -783,9 +787,14 @@ static void aw36515_rgt_set_torch(int channel, unsigned int mode)
 	if (level < 0)
 		level = 0;
 
-	aw36515_pinctrl_set(AW36515_PINCTRL_PIN_HWEN,
-			    AW36515_PINCTRL_PINSTATE_HIGH);
-	aw36515_init();
+	/*
+	 * Only initialize (which resets AW36515_REG_ENABLE to 0) when neither
+	 * channel is active, so 360-degree dual-torch mode (CH1 + CH2 enabled
+	 * together) does not turn off the first LED when enabling the second.
+	 */
+	if (!(aw36515_reg_enable &
+	      (AW36515_MASK_ENABLE_LED1 | AW36515_MASK_ENABLE_LED2)))
+		aw36515_init();
 	aw36515_set_level(channel, level);
 	aw36515_enable(channel);
 }
