@@ -169,6 +169,8 @@
 &i2c0 {
 	#address-cells = <1>;
 	#size-cells = <0>;
+	clock-frequency = <400000>;
+	mediatek,use-open-drain;
 
 	cap_touch@38 {
 		compatible = "mediatek,cap_touch";
@@ -188,6 +190,8 @@
 &i2c5 {
 	#address-cells = <1>;
 	#size-cells = <0>;
+	clock-frequency = <400000>;
+	mediatek,use-push-pull;
 
 	rt-swchg@53 {
 		compatible = "richtek,swchg";
@@ -272,6 +276,22 @@
 		reset-gpio = <&pio 53 0>;
 		irq-gpio = <&pio 0 0>;
 	};
+};
+
+&odm {
+	led@6 {
+		compatible = "mediatek,lcd-backlight";
+		led_mode = <4>;
+		data = <1>;
+		pwm_config = <0 1 0 0 0>;
+	};
+};
+
+&pmic_clock_buffer_ctrl {
+	mediatek,clkbuf-quantity = <7>;
+	mediatek,clkbuf-config = <2 1 1 2 0 0 1>;
+	mediatek,clkbuf-driving-current = <1 1 1 1 1 1 1>;
+	status = "okay";
 };
 
 &gpio {
