@@ -591,6 +591,33 @@ static const struct snd_soc_dapm_route mt6781_mt6366_routes[] = {
 #endif
 };
 
+#if defined(CONFIG_SND_SOC_FS1599)
+extern int g_tran_pa_type;
+extern void fsm_add_card_controls(struct snd_soc_card *card);
+
+static const char *const tran_pa_type_str[] = {
+	"NONE", "FS1599", "AW87XXX"
+};
+
+static const struct soc_enum tran_pa_type_enum[] = {
+	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(tran_pa_type_str), tran_pa_type_str),
+};
+
+static int tran_pa_type_get(struct snd_kcontrol *kcontrol,
+			    struct snd_ctl_elem_value *ucontrol)
+{
+	ucontrol->value.integer.value[0] = g_tran_pa_type;
+	return 0;
+}
+
+static int tran_pa_type_put(struct snd_kcontrol *kcontrol,
+			    struct snd_ctl_elem_value *ucontrol)
+{
+	g_tran_pa_type = ucontrol->value.integer.value[0];
+	return 0;
+}
+#endif
+
 static const struct snd_kcontrol_new mt6781_mt6366_controls[] = {
 	SOC_DAPM_PIN_SWITCH(EXT_SPK_AMP_W_NAME),
 #if defined(CONFIG_SND_SOC_DSPK_LOL_HP)
@@ -612,6 +639,10 @@ static const struct snd_kcontrol_new mt6781_mt6366_controls[] = {
 		     tran_loopback_get, tran_loopback_set),
 	SOC_ENUM_EXT("Tran_MidTest_LoopBack_Switch", tran_switch_enum[0],
 		     tran_midtest_loopback_get, tran_midtest_loopback_set),
+#if defined(CONFIG_SND_SOC_FS1599)
+	SOC_ENUM_EXT("TRAN_PA_TYPE", tran_pa_type_enum[0],
+		     tran_pa_type_get, tran_pa_type_put),
+#endif
 #if defined(CONFIG_SND_SOC_AW87XXX)
 	SOC_ENUM_EXT("aw87xxx_rcv_switch",aw87xxx_mode ,
 			aw87389_mode_get, aw87389_mode_set),
@@ -1675,6 +1706,10 @@ static int mt6781_mt6366_dev_probe(struct platform_device *pdev)
 	if (ret)
 		dev_err(&pdev->dev, "%s snd_soc_register_card fail %d\n",
 			__func__, ret);
+#if defined(CONFIG_SND_SOC_FS1599)
+	else
+		fsm_add_card_controls(card);
+#endif
 	return ret;
 }
 

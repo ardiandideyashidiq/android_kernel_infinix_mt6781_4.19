@@ -29,6 +29,9 @@ static struct device *g_fsm_pdev = NULL;
 #include "fsm_codec.c"
 #include "fsm_sysfs.c"
 
+int g_tran_pa_type;
+EXPORT_SYMBOL(g_tran_pa_type);
+
 void fsm_mutex_lock(void)
 {
 	mutex_lock(&g_fsm_mutex);
@@ -537,6 +540,8 @@ static int fsm_i2c_probe(struct i2c_client *i2c,
 	INIT_DELAYED_WORK(&fsm_dev->monitor_work, fsm_work_monitor);
 	INIT_DELAYED_WORK(&fsm_dev->interrupt_work, fsm_work_interrupt);
 	fsm_request_irq(fsm_dev);
+
+	g_tran_pa_type = 1;
 
 	if(fsm_dev->id == 0) {
 		// reigster only in the first device

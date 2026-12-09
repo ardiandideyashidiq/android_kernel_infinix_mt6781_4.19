@@ -162,6 +162,27 @@ int fsm_amp_select_put(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
+int fsm_stop_get(struct snd_kcontrol *kcontrol,
+		 struct snd_ctl_elem_value *ucontrol)
+{
+	ucontrol->value.integer.value[0] = !atomic_read(&fsm_amp_switch);
+	return 0;
+}
+
+int fsm_stop_put(struct snd_kcontrol *kcontrol,
+		 struct snd_ctl_elem_value *ucontrol)
+{
+	int stop = ucontrol->value.integer.value[0];
+
+	atomic_set(&fsm_amp_switch, !stop);
+	if (stop)
+		fsm_speaker_off();
+	else
+		fsm_speaker_onn();
+
+	return 0;
+}
+
 static const struct snd_kcontrol_new fsm_snd_controls[] =
 {
 	SOC_SINGLE_EXT("FSM_Init", SND_SOC_NOPM, 0, 1, 0,
@@ -174,6 +195,8 @@ static const struct snd_kcontrol_new fsm_snd_controls[] =
 			fsm_amp_switch_get, fsm_amp_switch_put),
 	SOC_SINGLE_EXT("FSM_Amp_Select", SND_SOC_NOPM, 0, 0xF, 0,
 			fsm_amp_select_get, fsm_amp_select_put),
+	SOC_SINGLE_EXT("FSM_Stop", SND_SOC_NOPM, 0, 1, 0,
+			fsm_stop_get, fsm_stop_put),
 };
 
 void fsm_add_codec_controls(struct snd_soc_codec *codec)

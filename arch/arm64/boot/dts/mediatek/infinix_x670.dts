@@ -90,6 +90,15 @@
 			output-high;
 		};
 	};
+
+	kpdgpiodefault: kpdgpiodefault {
+		pins_cmd_dat {
+			pinmux = <0x5001>;
+			bias-pull-up = <0x66>;
+			input-enable;
+			input-schmitt-enable;
+		};
+	};
 };
 
 &mtkfb {
@@ -310,6 +319,28 @@
 	mediatek,clkbuf-config = <2 1 1 2 0 0 1>;
 	mediatek,clkbuf-driving-current = <1 1 1 1 1 1 1>;
 	status = "okay";
+};
+
+&keypad {
+	pinctrl-names = "default";
+	pinctrl-0 = <&kpdgpiodefault>;
+	mediatek,kpd-key-debounce = <1024>;
+	mediatek,kpd-sw-pwrkey = <116>;
+	mediatek,kpd-hw-pwrkey = <8>;
+	mediatek,kpd-use-extend-type = <0>;
+	mediatek,kpd-hw-map-num = <72>;
+	mediatek,kpd-hw-init-map = <
+		115 114 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+		0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+		0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+		0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+	>;
+	mediatek,kpd-pwrkey-eint-gpio = <0>;
+	mediatek,kpd-pwkey-gpio-din = <0>;
+	mediatek,kpd-hw-dl-key0 = <0>;
+	mediatek,kpd-hw-dl-key1 = <1>;
+	mediatek,kpd-hw-dl-key2 = <8>;
+	mediatek,kpd-hw-recovery-key = <0>;
 };
 
 &gpio {
