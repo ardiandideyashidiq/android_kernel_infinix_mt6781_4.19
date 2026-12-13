@@ -594,7 +594,7 @@ static const struct file_operations musb_speed_fops = {
 	.release = single_release,
 };
 
-static bool mtk_usb_proc_created;
+bool mtk_usb_proc_created;
 
 static void musb_ensure_proc_dir(void)
 {

@@ -850,11 +850,13 @@ int usb20_phy_init_debugfs(void)
 	struct proc_dir_entry *file;
 	int ret;
 
-	root = proc_mkdir("mtk_usb/usb20_phy", NULL);
-	if (!root) {
+	extern bool mtk_usb_proc_created;
+
+	if (!mtk_usb_proc_created) {
 		proc_mkdir("mtk_usb", NULL);
-		root = proc_mkdir("mtk_usb/usb20_phy", NULL);
+		mtk_usb_proc_created = true;
 	}
+	root = proc_mkdir("mtk_usb/usb20_phy", NULL);
 	if (!root) {
 		ret = -ENOMEM;
 		goto err0;

@@ -604,42 +604,57 @@ int bat_percent_notify_handler(void *unused)
 	return 0;
 }
 
-int dlpt_psy_event(struct notifier_block *nb, unsigned long event, void *v)
+static struct power_supply *dlpt_bat_psy;
+static struct work_struct dlpt_psy_work;
+
+static void dlpt_psy_work_fn(struct work_struct *work)
 {
-	struct power_supply *psy = v;
+	struct power_supply *psy = READ_ONCE(dlpt_bat_psy);
 	union power_supply_propval val;
 	int ret = 0;
 	int uisoc = -1, bat_status = -1;
 
-	if (strcmp(psy->desc->name, "battery") == 0) {
-		ret = power_supply_get_property(psy,
-			POWER_SUPPLY_PROP_CAPACITY, &val);
-		if (!ret)
-			uisoc = val.intval;
+	if (!psy)
+		return;
 
-		ret = power_supply_get_property(psy,
-			POWER_SUPPLY_PROP_STATUS, &val);
-		if (!ret)
-			bat_status = val.intval;
+	ret = power_supply_get_property(psy,
+		POWER_SUPPLY_PROP_CAPACITY, &val);
+	if (!ret)
+		uisoc = val.intval;
 
-		if ((bat_status != POWER_SUPPLY_STATUS_CHARGING &&
-			bat_status != -1) &&
-			(g_battery_percent_level == BATTERY_PERCENT_LEVEL_0) &&
-			(uisoc <= BAT_PERCENT_LINIT && uisoc > 0)) {
-			g_battery_percent_level = BATTERY_PERCENT_LEVEL_1;
-			bat_percent_notify_flag = true;
-			wake_up_interruptible(&bat_percent_notify_waiter);
-			PMICLOG("bat_percent_notify called, l=%d s=%d soc=%d\n",
-				g_battery_percent_level, bat_status, uisoc);
-		} else if ((bat_status != -1) &&
-			(g_battery_percent_level == BATTERY_PERCENT_LEVEL_1) &&
-			   (uisoc > BAT_PERCENT_LINIT)) {
-			g_battery_percent_level = BATTERY_PERCENT_LEVEL_0;
-			bat_percent_notify_flag = true;
-			wake_up_interruptible(&bat_percent_notify_waiter);
-			PMICLOG("bat_percent_notify called, l=%d s=%d soc=%d\n",
-				g_battery_percent_level, bat_status, uisoc);
-		}
+	ret = power_supply_get_property(psy,
+		POWER_SUPPLY_PROP_STATUS, &val);
+	if (!ret)
+		bat_status = val.intval;
+
+	if ((bat_status != POWER_SUPPLY_STATUS_CHARGING &&
+		bat_status != -1) &&
+		(g_battery_percent_level == BATTERY_PERCENT_LEVEL_0) &&
+		(uisoc <= BAT_PERCENT_LINIT && uisoc > 0)) {
+		g_battery_percent_level = BATTERY_PERCENT_LEVEL_1;
+		bat_percent_notify_flag = true;
+		wake_up_interruptible(&bat_percent_notify_waiter);
+		PMICLOG("bat_percent_notify called, l=%d s=%d soc=%d\n",
+			g_battery_percent_level, bat_status, uisoc);
+	} else if ((bat_status != -1) &&
+		(g_battery_percent_level == BATTERY_PERCENT_LEVEL_1) &&
+		   (uisoc > BAT_PERCENT_LINIT)) {
+		g_battery_percent_level = BATTERY_PERCENT_LEVEL_0;
+		bat_percent_notify_flag = true;
+		wake_up_interruptible(&bat_percent_notify_waiter);
+		PMICLOG("bat_percent_notify called, l=%d s=%d soc=%d\n",
+			g_battery_percent_level, bat_status, uisoc);
+	}
+}
+
+int dlpt_psy_event(struct notifier_block *nb, unsigned long event, void *v)
+{
+	struct power_supply *psy = v;
+
+	if (psy && psy->desc && psy->desc->name &&
+	    strcmp(psy->desc->name, "battery") == 0) {
+		WRITE_ONCE(dlpt_bat_psy, psy);
+		schedule_work(&dlpt_psy_work);
 	}
 
 	return NOTIFY_DONE;
@@ -659,6 +674,7 @@ void bat_percent_notify_init(void)
 	else
 		pr_info("Create bat_percent_notify_thread : done\n");
 
+	INIT_WORK(&dlpt_psy_work, dlpt_psy_work_fn);
 	dlpt_nb.notifier_call = dlpt_psy_event;
 	power_supply_reg_notifier(&dlpt_nb);
 }
