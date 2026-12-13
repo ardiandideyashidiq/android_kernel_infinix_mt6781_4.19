@@ -250,27 +250,21 @@ extern void fsm_speaker_off(void);
 static bool tran_extamp_on;
 static bool tran_2n1_rcv_on;
 static bool tran_loopback_on;
-static DEFINE_SPINLOCK(tran_extamp_lock);
 static DEFINE_MUTEX(tran_extamp_mutex);
 
 static void tran_pulse_gpio(int gpio, u32 pulses)
 {
-	unsigned long flags;
 	u32 i;
 
 	if (!gpio_is_valid(gpio) || pulses < 1)
 		return;
 
-	gpio_set_value(gpio, 0);
-	usleep_range(500, 700);
-	spin_lock_irqsave(&tran_extamp_lock, flags);
 	for (i = 0; i < pulses; i++) {
 		gpio_set_value(gpio, 0);
 		udelay(2);
 		gpio_set_value(gpio, 1);
 		udelay(2);
 	}
-	spin_unlock_irqrestore(&tran_extamp_lock, flags);
 }
 
 static void tran_extamp_init(struct device *dev)
@@ -318,49 +312,39 @@ static void tran_extamp_init(struct device *dev)
 
 static void tran_extamp_switch(struct device *dev, bool enable)
 {
+	bool changed = false;
+
 	mutex_lock(&tran_extamp_mutex);
 	tran_extamp_init(dev);
 
 	if (enable) {
 		if (tran_extamp_on)
 			goto out;
-		/* Depop: sync SoundControl state, mute digital + analog before PA wake */
-		mt6358_sound_control_set_extamp_state(true);
-		mt6781_adda_dl_gain_fade(true);
-		mt6358_sound_control_extamp_depop(true);
-		usleep_range(1500, 2000);
-		/* Pulse both top speaker (GPIO 164) and bottom speaker (GPIO 165) in silence */
+		/* Pulse both top speaker (GPIO 164) and bottom speaker (GPIO 165) */
 		if (!tran_loopback_on && gpio_is_valid(tran_extamp_gpio))
 			tran_pulse_gpio(tran_extamp_gpio, tran_extamp_mode);
 		if (gpio_is_valid(tran_dual_spk_gpio))
 			tran_pulse_gpio(tran_dual_spk_gpio, tran_extamp_mode);
 		tran_extamp_on = true;
-		msleep(40);
-		/* Charge-pump settled: smooth ZCD analog + AFE digital fade-in */
-		mt6358_sound_control_extamp_depop(false);
-		mt6781_adda_dl_gain_fade(false);
-		pr_info("tran_ext_amp_switch+++ ON depop (gpio1=%d gpio2=%d)\n",
+		changed = true;
+		pr_info("tran_ext_amp_switch+++ ON (gpio1=%d gpio2=%d)\n",
 			tran_extamp_gpio, tran_dual_spk_gpio);
 	} else {
 		if (!tran_extamp_on)
 			goto out;
-		/* Depop: smooth fade-out before PA shutdown + wait Hi-Z before HP disable */
-		mt6781_adda_dl_gain_fade(true);
-		mt6358_sound_control_extamp_depop(true);
-		usleep_range(1000, 1500);
 		if (!tran_loopback_on && gpio_is_valid(tran_extamp_gpio))
 			gpio_set_value(tran_extamp_gpio, 0);
 		if (gpio_is_valid(tran_dual_spk_gpio))
 			gpio_set_value(tran_dual_spk_gpio, 0);
-		usleep_range(3500, 4500);
+		udelay(500);
 		tran_extamp_on = false;
-		mt6358_sound_control_set_extamp_state(false);
-		mt6358_sound_control_extamp_depop(false);
-		mt6781_adda_dl_gain_fade(false);
-		pr_info("tran_ext_amp_switch+++ OFF depop\n");
+		changed = true;
+		pr_info("tran_ext_amp_switch+++ OFF\n");
 	}
 out:
 	mutex_unlock(&tran_extamp_mutex);
+	if (changed)
+		mt6358_sound_control_set_extamp(enable);
 }
 
 static const char *const tran_switch_str[] = {"Off", "On"};
@@ -393,7 +377,7 @@ static int tran_2n1_spk_set(struct snd_kcontrol *kcontrol,
 		pr_info("Tran_2N1_Speaker_Change+++ OFF\n");
 		if (gpio_is_valid(tran_extamp_gpio) && !tran_extamp_on) {
 			gpio_set_value(tran_extamp_gpio, 0);
-			usleep_range(3000, 4000);
+			usleep_range(500, 700);
 		}
 	}
 	mutex_unlock(&tran_extamp_mutex);
@@ -453,8 +437,9 @@ static int mt6781_mt6366_spk_amp_event(struct snd_soc_dapm_widget *w,
 
 	switch (event) {
 	case SND_SOC_DAPM_POST_PMU:
-		/* spk amp on control (40ms settle handled inside silent depop window) */
+		/* spk amp on control */
 		tran_extamp_switch(card->dev, true);
+		msleep(40);
 #if defined(CONFIG_SND_SOC_FS1599)
 		if (g_tran_pa_type == 1)
 			fsm_speaker_onn();
@@ -1715,13 +1700,17 @@ static int mt6781_mt6366_dev_probe(struct platform_device *pdev)
 	dev_info(&pdev->dev, "%s(), devm_snd_soc_register_card\n", __func__);
 
 	ret = devm_snd_soc_register_card(&pdev->dev, card);
-	if (ret)
+	if (ret) {
 		dev_err(&pdev->dev, "%s snd_soc_register_card fail %d\n",
 			__func__, ret);
+	} else {
+		mutex_lock(&tran_extamp_mutex);
+		tran_extamp_init(&pdev->dev);
+		mutex_unlock(&tran_extamp_mutex);
 #if defined(CONFIG_SND_SOC_FS1599)
-	else
 		fsm_add_card_controls(card);
 #endif
+	}
 	return ret;
 }
 
