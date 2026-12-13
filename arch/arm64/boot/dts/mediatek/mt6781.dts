@@ -3824,6 +3824,7 @@
 			label = "lcd-backlight";
 			max-brightness = <0xff>;
 			led-bits = <0x08>;
+			trans-bits = <0x08>;
 			default-state = "on";
 		};
 	};
