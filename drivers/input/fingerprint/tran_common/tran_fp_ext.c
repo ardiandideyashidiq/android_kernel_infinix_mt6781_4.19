@@ -1294,6 +1294,32 @@ void setVendorName(void) {
         g_tran_fp_datap->tran_fp_dev &&
         g_tran_fp_datap->tran_fp_dev->dev.of_node &&
         of_find_property(g_tran_fp_datap->tran_fp_dev->dev.of_node,
+                         "chipone", NULL)) {
+        strscpy(g_tran_fp_datap->ic_name, "ICNT7312",
+                sizeof(g_tran_fp_datap->ic_name));
+        strscpy(g_tran_fp_datap->vendor_name, "chipone",
+                sizeof(g_tran_fp_datap->vendor_name));
+        g_tran_fp_datap->miscdev.name = "fpsensor";
+        TRAN_FP_INFO("DT chipone sensor, vendor_name=%s miscdev=%s",
+                     g_tran_fp_datap->vendor_name, g_tran_fp_datap->miscdev.name);
+        return;
+    }
+
+    if (strcmp(g_tran_fp_datap->ic_name, "ICNT7312") == 0 ||
+        strcmp(g_tran_fp_datap->ic_name, "CHIPONE") == 0) {
+        strscpy(g_tran_fp_datap->vendor_name, "chipone",
+                sizeof(g_tran_fp_datap->vendor_name));
+        g_tran_fp_datap->miscdev.name = "fpsensor";
+        TRAN_FP_INFO("This IC vendor_name=%s miscdev=%s",
+                     g_tran_fp_datap->vendor_name, g_tran_fp_datap->miscdev.name);
+        return;
+    }
+
+    if ((!g_tran_fp_datap->ic_name[0] ||
+         !strcmp(g_tran_fp_datap->ic_name, "null")) &&
+        g_tran_fp_datap->tran_fp_dev &&
+        g_tran_fp_datap->tran_fp_dev->dev.of_node &&
+        of_find_property(g_tran_fp_datap->tran_fp_dev->dev.of_node,
                          "goodix", NULL)) {
         strscpy(g_tran_fp_datap->vendor_name, "goodix_opt_tee",
                 sizeof(g_tran_fp_datap->vendor_name));

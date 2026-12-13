@@ -964,6 +964,7 @@
 
 	fingerprint@0 {
 		compatible = "tran_fp";
+		chipone;
 		reg = <0>;
 		spi-max-frequency = <27000000>;
 		interrupt-parent = <&pio>;

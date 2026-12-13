@@ -72,6 +72,8 @@ irqreturn_t tran_irq(int irq, void *handle)
     wake_lock_timeout(&g_tran_fp_datap->tran_wakelock, msecs_to_jiffies(1500));
 #endif
 
+	tran_dev->RcvIRQ = 1;
+	wake_up_interruptible(&tran_dev->wq_irq_return);
 	tran_netlink_send(tran_dev, TRAN_NETLINK_IRQ);
 	tran_dev->sig_count++;
 
@@ -148,6 +150,11 @@ int tran_fb_notifier_callback(struct notifier_block *self,unsigned long event, v
 #endif
 	case FB_BLANK_UNBLANK:
 		TRAN_FP_INFO(" lcd on notify\n");
+		tran_dev->fb_status = 1;
+		if (tran_dev->enable_report_blankon) {
+			tran_dev->RcvIRQ = 2;
+			wake_up_interruptible(&tran_dev->wq_irq_return);
+		}
 		tran_netlink_send(tran_dev, TRAN_NETLINK_SCREEN_ON);
         if (g_tran_fp_datap->history_support) {
             tran_netlink_bio_send(tran_dev, TRAN_NETLINK_SCREEN_ON);
@@ -156,6 +163,7 @@ int tran_fb_notifier_callback(struct notifier_block *self,unsigned long event, v
 
 	case FB_BLANK_POWERDOWN:
 		TRAN_FP_INFO(" lcd off notify\n");
+		tran_dev->fb_status = 0;
 		tran_netlink_send(tran_dev, TRAN_NETLINK_SCREEN_OFF);
 		break;
 #if IS_ENABLED(CONFIG_TRAN_FOLD_DISPLAY)

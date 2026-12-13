@@ -533,6 +533,130 @@ static long tran_fp_ioctl(struct file *filp, unsigned int cmd, unsigned long arg
                 TRAN_FP_ERROR("Failed to copy history support to user\n");
             }
             break;
+
+		/* Chipone fpsensor ioctl interface */
+		case FPSENSOR_IOC_INIT:
+			TRAN_FP_INFO(" fpsensor init started======\n");
+			if (!tran_fp_datap->system_status) {
+				retval = request_threaded_irq(tran_fp_datap->irq, NULL, tran_irq,
+						IRQF_TRIGGER_RISING | IRQF_ONESHOT, "fpsensor_irq", tran_fp_datap);
+				if (!retval) {
+					TRAN_FP_INFO(" irq thread request success!\n");
+					g_tran_fp_req_irq_times = 1;
+				} else {
+					TRAN_FP_ERROR(" irq thread request failed, retval=%d\n", retval);
+					break;
+				}
+				retval = enable_irq_wake(tran_fp_datap->irq);
+				if (retval < 0) {
+					TRAN_FP_ERROR(" enable_irq_wake failed, retval=%d\n", retval);
+					free_irq(tran_fp_datap->irq, tran_fp_datap);
+					g_tran_fp_req_irq_times = 0;
+					break;
+				}
+				tran_fp_datap->irq_count = 1;
+				tran_fp_datap->spi_clk_on(tran_fp_datap);
+				tran_fp_datap->disable_irq(tran_fp_datap);
+				tran_fp_datap->RcvIRQ = 0;
+				tran_fp_datap->cancel = 0;
+				tran_fp_datap->fb_status = 1;
+				tran_fp_datap->system_status = 1;
+			}
+			TRAN_FP_INFO(" fpsensor init finished======\n");
+			break;
+
+		case FPSENSOR_IOC_EXIT:
+		case FPSENSOR_IOC_REMOVE:
+			TRAN_FP_INFO(" fpsensor exit started======\n");
+			tran_fp_datap->disable_irq(tran_fp_datap);
+			if (tran_fp_datap->irq && g_tran_fp_req_irq_times == 1) {
+				free_irq(tran_fp_datap->irq, tran_fp_datap);
+				g_tran_fp_req_irq_times = 0;
+				tran_fp_datap->irq_count = 0;
+			}
+			tran_fp_datap->RcvIRQ = 0;
+			tran_fp_datap->system_status = 0;
+			TRAN_FP_INFO(" fpsensor exit finished======\n");
+			break;
+
+		case FPSENSOR_IOC_RESET:
+			TRAN_FP_INFO(" fpsensor chip reset command\n");
+			tran_fp_datap->reset(tran_fp_datap, 1000, 2000);
+			break;
+
+		case FPSENSOR_IOC_ENABLE_IRQ:
+			TRAN_FP_INFO(" fpsensor chip ENable IRQ command\n");
+			tran_fp_datap->RcvIRQ = 0;
+			tran_fp_datap->cancel = 0;
+			tran_fp_datap->enable_irq(tran_fp_datap);
+			break;
+
+		case FPSENSOR_IOC_DISABLE_IRQ:
+			TRAN_FP_INFO(" fpsensor chip DISable IRQ command\n");
+			tran_fp_datap->disable_irq(tran_fp_datap);
+			break;
+
+		case FPSENSOR_IOC_GET_INT_VAL:
+			val = gpio_is_valid(tran_fp_datap->irq_gpio) ?
+				gpio_get_value(tran_fp_datap->irq_gpio) : 0;
+			if (copy_to_user((void __user *)arg, &val, sizeof(val)))
+				retval = -EFAULT;
+			break;
+
+		case FPSENSOR_IOC_ENABLE_SPI_CLK:
+			TRAN_FP_INFO(" fpsensor enable spi clk\n");
+			tran_fp_datap->spi_clk_on(tran_fp_datap);
+			break;
+
+		case FPSENSOR_IOC_DISABLE_SPI_CLK:
+			TRAN_FP_INFO(" fpsensor disable spi clk\n");
+			tran_fp_datap->spi_clk_off(tran_fp_datap);
+			break;
+
+		case FPSENSOR_IOC_ENABLE_POWER:
+			TRAN_FP_INFO(" FPSENSOR_IOC_ENABLE_POWER ======\n");
+			if (tran_fp_datap->fp_regulator_support) {
+				tran_fp_datap->power_init(tran_fp_datap, true);
+				tran_fp_datap->power_onoff(tran_fp_datap, true);
+			}
+			break;
+
+		case FPSENSOR_IOC_DISABLE_POWER:
+			TRAN_FP_INFO(" FPSENSOR_IOC_DISABLE_POWER ======\n");
+			if (tran_fp_datap->fp_regulator_support) {
+				tran_fp_datap->power_onoff(tran_fp_datap, false);
+				tran_fp_datap->power_init(tran_fp_datap, false);
+			}
+			break;
+
+		case FPSENSOR_IOC_ENTER_SLEEP_MODE:
+			break;
+
+		case FPSENSOR_IOC_CANCEL_WAIT:
+			TRAN_FP_INFO(" fpsensor cancel wait\n");
+			tran_fp_datap->cancel = 1;
+			wake_up_interruptible(&tran_fp_datap->wq_irq_return);
+			break;
+
+		case FPSENSOR_IOC_GET_FP_STATUS:
+			val = tran_fp_datap->fb_status;
+			if (copy_to_user((void __user *)arg, &val, sizeof(val)))
+				retval = -EFAULT;
+			break;
+
+		case FPSENSOR_IOC_ENABLE_REPORT_BLANKON:
+			if (copy_from_user(&val, (void __user *)arg, sizeof(val))) {
+				retval = -EFAULT;
+				break;
+			}
+			tran_fp_datap->enable_report_blankon = val;
+			break;
+
+		case FPSENSOR_IOC_UPDATE_DRIVER_SN:
+			if (copy_from_user(&val, (void __user *)arg, sizeof(val)))
+				retval = -EFAULT;
+			break;
+
 		default:
 			TRAN_FP_ERROR("tran doesn't support this command(%#08x), _IOC_TYPE(cmd) = %c, _IOC_NR(cmd) = %#08x", cmd, _IOC_TYPE(cmd), _IOC_NR(cmd));
 			break;
