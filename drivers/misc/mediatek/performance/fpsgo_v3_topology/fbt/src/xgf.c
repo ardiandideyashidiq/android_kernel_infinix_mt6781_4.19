@@ -1976,8 +1976,6 @@ static int xgf_enter_est_runtime(int rpid, struct xgf_render *render,
 {
 	int ret;
 
-	WARN_ON(!xgf_est_runtime_fp);
-
 	if (xgf_est_runtime_fp)
 		ret = xgf_est_runtime_fp(rpid, render, runtime, ts);
 	else
@@ -2233,7 +2231,7 @@ int fpsgo_comp2xgf_qudeq_notify(int rpid, unsigned long long bufID, int cmd,
 		return XGF_PARAM_ERR;
 
 	xgf_lock(__func__);
-	if (!xgf_is_enable()) {
+	if (!xgf_is_enable() || !xgf_ko_is_ready()) {
 		xgf_unlock(__func__);
 		return XGF_DISABLE;
 	}
