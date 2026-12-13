@@ -1939,10 +1939,10 @@ static kal_uint32 get_default_framerate_by_scenario(
 static kal_uint32 set_test_pattern_mode(kal_bool enable)
 {
 	if (enable) {
-		write_cmos_sensor(0x0b04, 0x00D9);
+		write_cmos_sensor(0x0b04, 0x0001);
 		write_cmos_sensor(0x0C0a, 0x0100);
 	} else {
-		write_cmos_sensor(0x0b04, 0x009C);
+		write_cmos_sensor(0x0b04, 0x0034);
 		write_cmos_sensor(0x0C0a, 0x0000);
 	}
 	spin_lock(&imgsensor_drv_lock);
