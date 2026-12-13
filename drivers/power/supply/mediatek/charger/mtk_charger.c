@@ -1748,29 +1748,50 @@ int charger_manager_notifier(struct charger_manager *info, int event)
 	return srcu_notifier_call_chain(&info->evt_nh, event, NULL);
 }
 
+static struct charger_manager *charger_psy_info;
+static struct power_supply *charger_bat_psy;
+static unsigned long charger_psy_last_event;
+static struct work_struct charger_psy_work;
+
+static void charger_psy_work_fn(struct work_struct *work)
+{
+	struct charger_manager *info = READ_ONCE(charger_psy_info);
+	struct power_supply *psy = READ_ONCE(charger_bat_psy);
+	unsigned long event = READ_ONCE(charger_psy_last_event);
+	union power_supply_propval val;
+	int ret;
+	int tmp = 0;
+
+	if (!info || !psy)
+		return;
+
+	ret = power_supply_get_property(psy,
+			POWER_SUPPLY_PROP_TEMP, &val);
+	if (!ret) {
+		tmp = val.intval / 10;
+		if (info->battery_temp != tmp
+		    && mt_get_charger_type() != CHARGER_UNKNOWN) {
+			_wake_up_charger(info);
+			chr_err("%s: %ld %s tmp:%d %d chr:%d\n",
+				__func__, event, psy->desc->name, tmp,
+				info->battery_temp,
+				mt_get_charger_type());
+		}
+	}
+}
+
 int charger_psy_event(struct notifier_block *nb, unsigned long event, void *v)
 {
 	struct charger_manager *info =
 			container_of(nb, struct charger_manager, psy_nb);
 	struct power_supply *psy = v;
-	union power_supply_propval val;
-	int ret;
-	int tmp = 0;
 
-	if (strcmp(psy->desc->name, "battery") == 0) {
-		ret = power_supply_get_property(psy,
-				POWER_SUPPLY_PROP_TEMP, &val);
-		if (!ret) {
-			tmp = val.intval / 10;
-			if (info->battery_temp != tmp
-			    && mt_get_charger_type() != CHARGER_UNKNOWN) {
-				_wake_up_charger(info);
-				chr_err("%s: %ld %s tmp:%d %d chr:%d\n",
-					__func__, event, psy->desc->name, tmp,
-					info->battery_temp,
-					mt_get_charger_type());
-			}
-		}
+	if (psy && psy->desc && psy->desc->name &&
+	    strcmp(psy->desc->name, "battery") == 0) {
+		WRITE_ONCE(charger_psy_info, info);
+		WRITE_ONCE(charger_bat_psy, psy);
+		WRITE_ONCE(charger_psy_last_event, event);
+		schedule_work(&charger_psy_work);
 	}
 
 	return NOTIFY_DONE;
@@ -4777,6 +4798,7 @@ static int mtk_charger_probe(struct platform_device *pdev)
 		charger_dev_set_drvdata(info->chg1_dev, info);
 	}
 
+	INIT_WORK(&charger_psy_work, charger_psy_work_fn);
 	info->psy_nb.notifier_call = charger_psy_event;
 	power_supply_reg_notifier(&info->psy_nb);
 

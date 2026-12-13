@@ -594,11 +594,21 @@ static const struct file_operations musb_speed_fops = {
 	.release = single_release,
 };
 
+static bool mtk_usb_proc_created;
+
+static void musb_ensure_proc_dir(void)
+{
+	if (!mtk_usb_proc_created) {
+		proc_mkdir(PROC_DIR_MTK_USB, NULL);
+		mtk_usb_proc_created = true;
+	}
+}
+
 int musb_init_debugfs(struct musb *musb)
 {
 	int ret, idx = 0;
 
-	proc_mkdir(PROC_DIR_MTK_USB, NULL);
+	musb_ensure_proc_dir();
 
 	proc_files[idx] = proc_create_data(PROC_FILE_REGDUMP, 0444,
 			NULL, &musb_regdump_fops, musb);
@@ -766,7 +776,7 @@ void musb_dr_debugfs_init(struct musb *musb)
 {
 	int idx = 0;
 
-	proc_mkdir(PROC_DIR_MTK_USB, NULL);
+	musb_ensure_proc_dir();
 
 	proc_dr_files[idx++] = proc_create_data(PROC_FILE_MODE, 0644,
 			NULL, &musb_mode_fops, musb);
