@@ -1229,7 +1229,6 @@ int uclamp_ctrl_init(struct proc_dir_entry *parent)
 
 	const struct pentry entries[] = {
 		/* uclamp */
-		PROC_ENTRY(boot_boost),
 		PROC_ENTRY(perf_uclamp_min),
 		PROC_ENTRY(debug_uclamp_min),
 		PROC_ENTRY(cur_uclamp_min),

@@ -536,33 +536,50 @@ static int power_misc_routine_thread(void *arg)
 }
 
 #define MAX_TEMP_DETECTION_TIMES 3
-int mtk_power_misc_psy_event(
-	struct notifier_block *nb, unsigned long event, void *v)
+static struct power_supply *misc_bat_psy;
+static struct work_struct misc_psy_work;
+
+static void mtk_power_misc_psy_work_fn(struct work_struct *work)
 {
-	struct power_supply *psy = v;
+	struct power_supply *psy = READ_ONCE(misc_bat_psy);
 	union power_supply_propval val;
 	int ret;
 	int tmp = 0;
 	int cnt = 0;
 
-	if (strcmp(psy->desc->name, "battery") == 0) {
-		while (cnt < MAX_TEMP_DETECTION_TIMES) {
-			ret = psy->desc->get_property(
-				psy, POWER_SUPPLY_PROP_TEMP, &val);
-			if (!ret) {
-				tmp = val.intval / 10;
-				if (tmp >= BATTERY_SHUTDOWN_TEMPERATURE) {
-					bm_err("battery temperature >= %d,cnt = %d\n,will shutdown.\n",tmp,cnt);
-					cnt++;
-				} else {
-					break;
-				}
+	if (!psy)
+		return;
+
+	while (cnt < MAX_TEMP_DETECTION_TIMES) {
+		ret = psy->desc->get_property(
+			psy, POWER_SUPPLY_PROP_TEMP, &val);
+		if (!ret) {
+			tmp = val.intval / 10;
+			if (tmp >= BATTERY_SHUTDOWN_TEMPERATURE) {
+				bm_err("battery temperature >= %d,cnt = %d\n,will shutdown.\n", tmp, cnt);
+				cnt++;
+			} else {
+				break;
 			}
+		} else {
+			break;
 		}
-		if (cnt >= MAX_TEMP_DETECTION_TIMES) {
-			bm_err("battery temperature >= %d,shutdown",tmp);
-			wake_up_overheat(&sdc);
-		}
+	}
+	if (cnt >= MAX_TEMP_DETECTION_TIMES) {
+		bm_err("battery temperature >= %d,shutdown", tmp);
+		wake_up_overheat(&sdc);
+	}
+}
+
+int mtk_power_misc_psy_event(
+	struct notifier_block *nb, unsigned long event, void *v)
+{
+	struct power_supply *psy = v;
+
+	if (psy && psy->desc && psy->desc->name &&
+	    strcmp(psy->desc->name, "battery") == 0) {
+		WRITE_ONCE(misc_bat_psy, psy);
+		schedule_work(&misc_psy_work);
 	}
 
 	return NOTIFY_DONE;
@@ -574,6 +591,7 @@ void mtk_power_misc_init(struct platform_device *pdev)
 	alarm_init(&sdc.kthread_fgtimer, ALARM_BOOTTIME,
 		power_misc_kthread_fgtimer_func);
 	init_waitqueue_head(&sdc.wait_que);
+	INIT_WORK(&misc_psy_work, mtk_power_misc_psy_work_fn);
 
 	kthread_run(power_misc_routine_thread, &sdc, "power_misc_thread");
 
