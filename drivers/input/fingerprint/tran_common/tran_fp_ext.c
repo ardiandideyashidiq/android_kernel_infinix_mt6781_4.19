@@ -254,7 +254,45 @@ int tran_read_fp_chip_id(struct tran_fp_data *tran_fp_datap)
 		return -ENODEV;
 
 	np = tran_fp_datap->tran_fp_dev->dev.of_node;
-	if (!np || !of_find_property(np, "goodix", NULL)) {
+	if (!np) {
+		TRAN_FP_ERROR("no OF node for fingerprint");
+		return -ENODEV;
+	}
+	if (of_find_property(np, "chipone", NULL)) {
+		u8 tx[8] = { 0x08, 0x55, 0, 0, 0, 0, 0, 0 };
+		u8 rx[8] = { 0 };
+		struct spi_transfer t = {
+			.tx_buf = tx,
+			.rx_buf = rx,
+			.len = 6,
+			.speed_hz = 1000000,
+			.bits_per_word = 8,
+		};
+		struct spi_message m;
+
+		spi_message_init(&m);
+		spi_message_add_tail(&t, &m);
+		ret = spi_sync(tran_fp_datap->tran_fp_dev, &m);
+		if (!ret) {
+			memset(tx, 0, sizeof(tx));
+			memset(rx, 0, sizeof(rx));
+			t.len = 7;
+			spi_message_init(&m);
+			spi_message_add_tail(&t, &m);
+			ret = spi_sync(tran_fp_datap->tran_fp_dev, &m);
+		}
+		TRAN_FP_ERROR("chipone spi ret=%d rx=%02x %02x %02x %02x %02x %02x %02x",
+			      ret, rx[0], rx[1], rx[2], rx[3], rx[4], rx[5], rx[6]);
+		if (!ret && (rx[1] == 0x71 || rx[1] == 0x72 || rx[1] == 0x73)) {
+			strscpy(tran_fp_datap->ic_name, "ICNT7312",
+				sizeof(tran_fp_datap->ic_name));
+			setVendorName();
+			TRAN_FP_ERROR("chipone detected ICNT%02x%02x!", rx[1], rx[2]);
+			return 0;
+		}
+		return -ENODEV;
+	}
+	if (!of_find_property(np, "goodix", NULL)) {
 		TRAN_FP_ERROR("no supported fingerprint vendor in DT");
 		return -ENODEV;
 	}

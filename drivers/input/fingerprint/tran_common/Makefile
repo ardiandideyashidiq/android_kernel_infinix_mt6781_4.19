@@ -1,4 +1,6 @@
+ccflags-y += -DTRAN_FP_LOG_LVL_INFO
 ccflags-y += -I$(srctree)/drivers/input/fingerprint/tran_common
+ccflags-y += -DTRAN_FP_LOG_LVL_INFO
 ccflags-y += -I$(srctree)/drivers/input/fingerprint/tran_common/mtk/transsion
 ccflags-y += -I$(srctree)/drivers/spi/
 ccflags-y += -I$(srctree)/drivers/regulator/

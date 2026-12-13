@@ -938,6 +938,18 @@
 			output-low;
 		};
 	};
+
+	spi0_pins_default: spi0_default {
+		pins_cmd_dat {
+			pinmux = <0x2401>, <0x2501>, <0x2601>;
+			drive-strength = <2>;
+		};
+		pins_mi {
+			pinmux = <0x2701>;
+			input-enable;
+			bias-pull-down;
+		};
+	};
 };
 
 &odm {
@@ -961,6 +973,8 @@
 &spi0 {
 	#address-cells = <1>;
 	#size-cells = <0>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&spi0_pins_default>;
 
 	fingerprint@0 {
 		compatible = "tran_fp";

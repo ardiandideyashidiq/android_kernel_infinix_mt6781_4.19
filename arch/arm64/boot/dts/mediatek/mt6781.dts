@@ -1763,6 +1763,8 @@
 					regulator-min-microvolt = <0x2ab980>;
 					regulator-max-microvolt = <0x2ab980>;
 					regulator-enable-ramp-delay = <0x10e>;
+					regulator-boot-on;
+					regulator-always-on;
 					phandle = <0xbb>;
 				};
 
