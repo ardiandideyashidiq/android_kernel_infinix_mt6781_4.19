@@ -899,3 +899,86 @@
 		status = "okay";
 	};
 };
+
+&pio {
+	tran_fp_default: fingerprint_default {
+	};
+
+	tran_fp_pin_irq: gpio1_eint {
+		pins_cmd_dat {
+			pinmux = <0x100>;
+			slew-rate = <0>;
+			bias-disable;
+		};
+	};
+
+	tran_fp_irq_pull_down: gpio1_eint_pull_down {
+		pins_cmd_dat {
+			pinmux = <0x100>;
+			slew-rate = <0>;
+			bias-pull-down = <0>;
+			output-low;
+		};
+	};
+
+	tran_fp_reset_high: rst_out_one {
+		pins_cmd_dat {
+			pinmux = <0x700>;
+			slew-rate = <1>;
+			bias-disable;
+			output-high;
+		};
+	};
+
+	tran_fp_reset_low: rst_out_zero {
+		pins_cmd_dat {
+			pinmux = <0x700>;
+			slew-rate = <1>;
+			bias-disable;
+			output-low;
+		};
+	};
+};
+
+&odm {
+	fingerprint {
+		compatible = "tran_fp";
+		interrupt-parent = <&pio>;
+		interrupts = <1 1 1 0>;
+		debounce = <1 0>;
+		pinctrl-names = "tran_fp_default", "tran_fp_pin_irq",
+				"tran_fp_irq_pull_down", "tran_fp_reset_high",
+				"tran_fp_reset_low";
+		pinctrl-0 = <&tran_fp_default>;
+		pinctrl-1 = <&tran_fp_pin_irq>;
+		pinctrl-2 = <&tran_fp_irq_pull_down>;
+		pinctrl-3 = <&tran_fp_reset_high>;
+		pinctrl-4 = <&tran_fp_reset_low>;
+		status = "okay";
+	};
+};
+
+&spi0 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	fingerprint@0 {
+		compatible = "tran_fp";
+		reg = <0>;
+		spi-max-frequency = <27000000>;
+		interrupt-parent = <&pio>;
+		interrupts = <1 1 1 0>;
+		debounce = <1 0>;
+		irq-gpio-std = <&pio 1 0>;
+		reset-gpio-std = <&pio 7 0>;
+		pinctrl-names = "tran_fp_default", "tran_fp_pin_irq",
+				"tran_fp_irq_pull_down", "tran_fp_reset_high",
+				"tran_fp_reset_low";
+		pinctrl-0 = <&tran_fp_default>;
+		pinctrl-1 = <&tran_fp_pin_irq>;
+		pinctrl-2 = <&tran_fp_irq_pull_down>;
+		pinctrl-3 = <&tran_fp_reset_high>;
+		pinctrl-4 = <&tran_fp_reset_low>;
+		status = "okay";
+	};
+};

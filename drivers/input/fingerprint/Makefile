@@ -1,4 +1,4 @@
 obj-$(CONFIG_FPC_FINGERPRINT) += fpc/
 obj-$(CONFIG_GOODIX_FINGERPRINT) += goodix/
 
-obj-$(CONFIG_TRAN_FINGERPRINT) += silead/
+obj-$(CONFIG_TRAN_FINGERPRINT) += tran_common/
