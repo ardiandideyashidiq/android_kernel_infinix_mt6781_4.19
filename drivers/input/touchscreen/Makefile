@@ -77,7 +77,6 @@ ifeq ($(CONFIG_TOUCHSCREEN_FTS),y)
 obj-$(CONFIG_TOUCHSCREEN_MTK)		+= mediatek/
 endif
 obj-$(CONFIG_TOUCHSCREEN_MTK_NT36572_COMMON)   +=  nt36572_common/
-obj-y += NT36672C/
 obj-$(CONFIG_TOUCHSCREEN_MIGOR)		+= migor_ts.o
 obj-$(CONFIG_TOUCHSCREEN_MMS114)	+= mms114.o
 obj-$(CONFIG_TOUCHSCREEN_MTOUCH)	+= mtouch.o

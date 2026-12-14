@@ -798,6 +798,9 @@ static int AF_i2c_probe(struct i2c_client *client,
 
 static int AF_probe(struct platform_device *pdev)
 {
+	if (AF_i2c_driver.driver.p)
+		return 0;
+
 	return i2c_add_driver(&AF_i2c_driver);
 }
 
