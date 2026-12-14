@@ -220,13 +220,46 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd,
 #endif
 #ifdef CONFIG_KSU_SUSFS_SUS_PATH
 		if (cmd == CMD_SUSFS_ADD_SUS_PATH) {
+			struct {
+				unsigned long target_ino;
+				char target_pathname[SUSFS_MAX_LEN_PATHNAME];
+				unsigned int i_uid;
+				int err;
+			} __user *v2_path = uarg;
 			err = susfs_add_sus_path(uarg);
+			put_user(err, &v2_path->err);
+			return 0;
+		}
+		if (cmd == 0x55553 /* CMD_SUSFS_ADD_SUS_PATH_LOOP */) {
+			struct {
+				char target_pathname[SUSFS_MAX_LEN_PATHNAME];
+				int err;
+			} __user *v2_loop = uarg;
+			put_user(0, &v2_loop->err);
 			return 0;
 		}
 #endif
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 		if (cmd == CMD_SUSFS_ADD_SUS_MOUNT) {
+			struct {
+				char target_pathname[SUSFS_MAX_LEN_PATHNAME];
+				unsigned long target_dev;
+				int err;
+			} __user *v2_mnt = uarg;
 			err = susfs_add_sus_mount(uarg);
+			put_user(err, &v2_mnt->err);
+			return 0;
+		}
+		if (cmd == 0x55561 /* CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS */) {
+			struct {
+				bool enabled;
+				int err;
+			} info;
+			if (!copy_from_user(&info, uarg, sizeof(info))) {
+				info.err = 0;
+				if (copy_to_user(uarg, &info, sizeof(info)))
+					pr_err("susfs: CMD_SUSFS_HIDE_SUS_MNTS copy_to_user failed\n");
+			}
 			return 0;
 		}
 #endif
@@ -242,25 +275,49 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd,
 #endif
 #ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
 		if (cmd == CMD_SUSFS_ADD_TRY_UMOUNT) {
+			struct {
+				char target_pathname[SUSFS_MAX_LEN_PATHNAME];
+				int mnt_mode;
+				int err;
+			} __user *v2_umnt = uarg;
 			err = susfs_add_try_umount(uarg);
+			put_user(err, &v2_umnt->err);
 			return 0;
 		}
 #endif
 #ifdef CONFIG_KSU_SUSFS_SPOOF_UNAME
 		if (cmd == CMD_SUSFS_SET_UNAME) {
+			struct {
+				char release[__NEW_UTS_LEN + 1];
+				char version[__NEW_UTS_LEN + 1];
+				int err;
+			} __user *v2_uname = uarg;
 			err = susfs_set_uname(uarg);
+			put_user(err, &v2_uname->err);
 			return 0;
 		}
 #endif
 #ifdef CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
 		if (cmd == CMD_SUSFS_SET_CMDLINE_OR_BOOTCONFIG) {
+			struct {
+				char fake_cmdline_or_bootconfig[8192];
+				int err;
+			} __user *v2_cmd = uarg;
 			err = susfs_set_cmdline_or_bootconfig(uarg);
+			put_user(err, &v2_cmd->err);
 			return 0;
 		}
 #endif
 #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
 		if (cmd == CMD_SUSFS_ADD_OPEN_REDIRECT) {
+			struct {
+				unsigned long target_ino;
+				char target_pathname[SUSFS_MAX_LEN_PATHNAME];
+				char redirected_pathname[SUSFS_MAX_LEN_PATHNAME];
+				int err;
+			} __user *v2_redir = uarg;
 			err = susfs_add_open_redirect(uarg);
+			put_user(err, &v2_redir->err);
 			return 0;
 		}
 #endif
