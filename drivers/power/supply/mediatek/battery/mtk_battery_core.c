@@ -4445,14 +4445,14 @@ void bmd_ctrl_cmd_from_user(void *nl_data, struct fgd_nl_msg_t *ret_msg)
 			gm.uisoc_oldtime = now_time;
 
 			battery_main.BAT_CAPACITY =
-				mtk_battery_is_ui_100_held(gm.ui_soc) ? 99 : gm.ui_soc;
+				mtk_battery_clamp_ui_soc(gm.ui_soc);
 			battery_update(&battery_main);
 		} else {
 			bm_debug("[fg_res] FG_DAEMON_CMD_SET_KERNEL_UISOC = %d %d GM3:%d\n",
 				daemon_ui_soc, gm.ui_soc, gm.disableGM30);
 			/* ac_update(&ac_main); */
 			battery_main.BAT_CAPACITY =
-				mtk_battery_is_ui_100_held(gm.ui_soc) ? 99 : gm.ui_soc;
+				mtk_battery_clamp_ui_soc(gm.ui_soc);
 			battery_update(&battery_main);
 		}
 	}

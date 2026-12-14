@@ -610,6 +610,60 @@ bool mtk_battery_is_ui_100_held(int raw_uisoc)
 		!READ_ONCE(g_ui_100_latched));
 }
 
+int mtk_battery_clamp_ui_soc(int raw_uisoc)
+{
+	if (raw_uisoc < 98) {
+		WRITE_ONCE(g_ui_100_latched, false);
+		WRITE_ONCE(g_ui_99_hold_unplugged, false);
+		return raw_uisoc;
+	}
+
+	if (mt_get_charger_type() == CHARGER_UNKNOWN) {
+		WRITE_ONCE(g_ui_100_latched, false);
+		if (raw_uisoc <= 99) {
+			WRITE_ONCE(g_ui_99_hold_unplugged, false);
+			return raw_uisoc;
+		}
+		if (READ_ONCE(g_ui_99_hold_unplugged))
+			return 99;
+		return raw_uisoc;
+	}
+
+	if (battery_main.BAT_STATUS == POWER_SUPPLY_STATUS_FULL ||
+	    lynx_is_full_bypass_active()) {
+		WRITE_ONCE(g_ui_100_latched, true);
+		WRITE_ONCE(g_ui_99_hold_unplugged, false);
+		return (raw_uisoc >= 99) ? 100 : raw_uisoc;
+	}
+
+	if (READ_ONCE(g_ui_100_latched)) {
+		WRITE_ONCE(g_ui_99_hold_unplugged, false);
+		return (raw_uisoc >= 99) ? 100 : raw_uisoc;
+	}
+
+	if (raw_uisoc >= 100) {
+		int sat_vbat = battery_get_bat_voltage();
+		int sat_ibat_ma = battery_get_bat_current() / 10;
+		int sat_ocv_mv = sat_vbat -
+			(sat_ibat_ma > 0 ? (sat_ibat_ma * 80) / 1000 : 0);
+
+		if ((sat_vbat >= 4446 &&
+		     (sat_ibat_ma <= 275 ||
+		      (sat_vbat >= 4450 && sat_ibat_ma <= 285 &&
+		       sat_ocv_mv >= 4436))) ||
+		    (battery_get_soc() >= 100 && sat_ibat_ma <= 0)) {
+			WRITE_ONCE(g_ui_100_latched, true);
+			WRITE_ONCE(g_ui_99_hold_unplugged, false);
+			return 100;
+		}
+		WRITE_ONCE(g_ui_99_hold_unplugged, true);
+		return 99;
+	}
+
+	WRITE_ONCE(g_ui_99_hold_unplugged, false);
+	return raw_uisoc;
+}
+
 static int battery_get_property(struct power_supply *psy,
 	enum power_supply_property psp,
 	union power_supply_propval *val)
@@ -685,52 +739,14 @@ static int battery_get_property(struct power_supply *psy,
 			data->BAT_CAPACITY = 100;
 			val->intval = 100;
 		} else {
-			{
-				val->intval = battery_get_soc();
-				if (val->intval < 99) {
-					WRITE_ONCE(g_ui_100_latched, false);
-					WRITE_ONCE(g_ui_99_hold_unplugged, false);
-				} else if (mt_get_charger_type() == CHARGER_UNKNOWN) {
-					WRITE_ONCE(g_ui_100_latched, false);
-					if (val->intval <= 99)
-						WRITE_ONCE(g_ui_99_hold_unplugged, false);
-					else if (READ_ONCE(g_ui_99_hold_unplugged))
-						val->intval = 99;
-				}
+			int uisoc = battery_get_uisoc();
+			int base_soc = (uisoc >= 0) ? uisoc :
+				(data->BAT_CAPACITY >= 0 ? data->BAT_CAPACITY :
+				 battery_get_soc());
 
-				/* True 100% Gemuk Gate + Zero-Flicker Latch (R1.156 + R1.164 unplug hold):
-				 * Never let unplugging at 99% jump to 100% if true CV saturation
-				 * or EOC has not yet been reached.
-				 */
-				if (val->intval >= 100 &&
-				    mt_get_charger_type() != CHARGER_UNKNOWN) {
-					if (data->BAT_STATUS == POWER_SUPPLY_STATUS_FULL ||
-					    lynx_is_full_bypass_active()) {
-						WRITE_ONCE(g_ui_100_latched, true);
-						WRITE_ONCE(g_ui_99_hold_unplugged, false);
-					} else {
-						int sat_vbat = battery_get_bat_voltage();
-						int sat_ibat_ma = battery_get_bat_current() / 10;
-						int sat_ocv_mv = sat_vbat -
-							(sat_ibat_ma > 0 ? (sat_ibat_ma * 80) / 1000 : 0);
-
-						if (!READ_ONCE(g_ui_100_latched)) {
-							if (sat_vbat >= 4446 &&
-							    (sat_ibat_ma <= 275 ||
-							     (sat_vbat >= 4450 && sat_ibat_ma <= 285 &&
-							      sat_ocv_mv >= 4436))) {
-								WRITE_ONCE(g_ui_100_latched, true);
-								WRITE_ONCE(g_ui_99_hold_unplugged, false);
-							} else {
-								WRITE_ONCE(g_ui_99_hold_unplugged, true);
-								val->intval = 99;
-							}
-						} else {
-							WRITE_ONCE(g_ui_99_hold_unplugged, false);
-						}
-					}
-				}
-			}
+			val->intval = mtk_battery_clamp_ui_soc(base_soc);
+			if (val->intval == 100)
+				data->BAT_CAPACITY = 100;
 		}
 
 #ifndef WT_COMPILE_FACTORY_VERSION
@@ -2491,8 +2507,11 @@ signed int battery_get_ui_soc_centi(int *raw_ui_old_soc, int *fg_c_soc)
 		*fg_c_soc = c_soc;
 
 	if (mt_get_charger_type() != CHARGER_UNKNOWN &&
-	    lynx_is_full_bypass_active() &&
-	    raw_uisoc >= 90 && battery_get_bat_voltage() >= 4350)
+	    ((lynx_is_full_bypass_active() &&
+	      raw_uisoc >= 90 && battery_get_bat_voltage() >= 4350) ||
+	     ((READ_ONCE(g_ui_100_latched) ||
+	       battery_main.BAT_STATUS == POWER_SUPPLY_STATUS_FULL) &&
+	      raw_uisoc >= 99)))
 		return 10000;
 
 	if (mtk_battery_is_ui_100_held(raw_uisoc)) {

@@ -1054,6 +1054,7 @@ extern void fg_update_sw_low_battery_check(unsigned int thd);
 extern void fg_sw_bat_cycle_accu(void);
 extern void fg_ocv_query_soc(int ocv);
 extern bool mtk_battery_is_ui_100_held(int raw_uisoc);
+extern int mtk_battery_clamp_ui_soc(int raw_uisoc);
 extern void fg_int_event(struct gauge_device *gauge_dev, enum gauge_event evt);
 extern int mtk_get_bat_health(void);
 extern int mtk_get_bat_show_ag(void);
