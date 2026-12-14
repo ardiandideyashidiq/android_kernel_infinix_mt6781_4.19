@@ -20,11 +20,15 @@
 /*****************************************************************************
  * 1.Included header files
  *****************************************************************************/
+#include <linux/mutex.h>
+#include <linux/proc_fs.h>
+#include <linux/uaccess.h>
 #include "focaltech_core.h"
 
 /******************************************************************************
  * Private constant and macro definitions using #define
  *****************************************************************************/
+#define KEY_GESTURE_F13 KEY_F13
 #define KEY_GESTURE_U KEY_U
 #define KEY_GESTURE_UP KEY_UP
 #define KEY_GESTURE_DOWN KEY_DOWN
@@ -78,7 +82,59 @@ struct fts_gesture_st {
 /*****************************************************************************
  * Static variables
  *****************************************************************************/
+struct tran_gesture_data_buf {
+	u8 header[10];
+	u8 data[4];
+	u8 extra[335];
+};
+
+enum tran_gesture_type {
+	TRAN_GESTURE_CHAR_ALL = 0,
+	TRAN_GESTURE_DOUBLE,
+	TRAN_GESTURE_MUSIC,
+	TRAN_GESTURE_CHAR,
+};
+
+struct tran_gesture_map {
+	char name[2];
+	u8 enabled;
+	u8 code;
+	enum tran_gesture_type type;
+};
+
+static DEFINE_MUTEX(gesture_data_mutex);
+static struct tran_gesture_data_buf gesture_data;
+static int gesturedouble_enabled;
+static int gesturemusic_enabled;
+static int gesturechar_enabled;
+
+static struct tran_gesture_map gesture_maps[] = {
+	{ { 'a', 'l' }, 0, 0xff, TRAN_GESTURE_CHAR_ALL },
+	{ { 'c', 'c' }, 0, 0xcc, TRAN_GESTURE_DOUBLE },
+	{ { 'a', 'a' }, 0, 0xaa, TRAN_GESTURE_MUSIC },
+	{ { 'b', 'b' }, 0, 0xbb, TRAN_GESTURE_MUSIC },
+	{ { 'a', 'b' }, 0, 0xab, TRAN_GESTURE_MUSIC },
+	{ { 'b', 'a' }, 0, 0xba, TRAN_GESTURE_MUSIC },
+	{ { 'w', '0' }, 0, 'w',  TRAN_GESTURE_CHAR },
+	{ { 'o', '0' }, 0, 'o',  TRAN_GESTURE_CHAR },
+	{ { 'm', '0' }, 0, 'm',  TRAN_GESTURE_CHAR },
+	{ { 'e', '0' }, 0, 'e',  TRAN_GESTURE_CHAR },
+	{ { 'c', '0' }, 0, 'c',  TRAN_GESTURE_CHAR },
+	{ { 'z', '0' }, 0, 'z',  TRAN_GESTURE_CHAR },
+	{ { 's', '0' }, 0, 's',  TRAN_GESTURE_CHAR },
+	{ { 'v', '0' }, 0, 'v',  TRAN_GESTURE_CHAR },
+};
+
 static struct fts_gesture_st fts_gesture_data;
+static struct input_dev *gesture_input_dev;
+
+static void fts_sync_gesture_mode(struct fts_ts_data *ts_data)
+{
+	if (gesturedouble_enabled || gesturechar_enabled || gesturemusic_enabled)
+		ts_data->gesture_mode = ENABLE;
+	else
+		ts_data->gesture_mode = DISABLE;
+}
 
 /*****************************************************************************
  * Global variable or extern global variabls/functions
@@ -114,9 +170,13 @@ static ssize_t fts_gesture_store(struct device *dev,
 	if (FTS_SYSFS_ECHO_ON(buf)) {
 		FTS_DEBUG("enable gesture");
 		ts_data->gesture_mode = ENABLE;
+		gesturedouble_enabled = 1;
+		gesture_maps[1].enabled = 1;
 	} else if (FTS_SYSFS_ECHO_OFF(buf)) {
 		FTS_DEBUG("disable gesture");
 		ts_data->gesture_mode = DISABLE;
+		gesturedouble_enabled = 0;
+		gesture_maps[1].enabled = 0;
 	}
 	mutex_unlock(&ts_data->input_dev->mutex);
 
@@ -193,66 +253,248 @@ static int fts_create_gesture_sysfs(struct device *dev)
 	return 0;
 }
 
-static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
+static ssize_t gesture_status_read(struct file *file, char __user *buf,
+				   size_t count, loff_t *ppos)
 {
-	int gesture;
+	char *kbuf;
+	char *p;
+	int i;
+	ssize_t len;
 
-	FTS_DEBUG("gesture_id:0x%x", gesture_id);
-	switch (gesture_id) {
-	case GESTURE_LEFT:
-		gesture = KEY_GESTURE_LEFT;
+	if (*ppos > 0)
+		return 0;
+
+	kbuf = kmalloc(PAGE_SIZE, GFP_KERNEL);
+	if (!kbuf)
+		return -ENOMEM;
+
+	p = kbuf;
+	for (i = 0; i < ARRAY_SIZE(gesture_maps); i++) {
+		p += scnprintf(p, PAGE_SIZE - (p - kbuf), "%c%c : %d\n",
+			       gesture_maps[i].name[0],
+			       gesture_maps[i].name[1],
+			       gesture_maps[i].enabled);
+	}
+
+	len = p - kbuf;
+	if (len > count)
+		len = count;
+	if (copy_to_user(buf, kbuf, len)) {
+		kfree(kbuf);
+		return -EFAULT;
+	}
+	*ppos += len;
+	kfree(kbuf);
+
+	return len;
+}
+
+static ssize_t gesture_status_write(struct file *file, const char __user *buf,
+				    size_t count, loff_t *ppos)
+{
+	return count;
+}
+
+static const struct file_operations gesture_fops2 = {
+	.owner = THIS_MODULE,
+	.read = gesture_status_read,
+	.write = gesture_status_write,
+};
+
+static ssize_t gesture_data_read(struct file *file, char __user *buf,
+				 size_t count, loff_t *ppos)
+{
+	char kbuf[8];
+	u8 ges;
+	char ch;
+	ssize_t len;
+
+	if (*ppos > 0)
+		return 0;
+
+	mutex_lock(&gesture_data_mutex);
+	ges = gesture_data.data[0];
+	mutex_unlock(&gesture_data_mutex);
+
+	ch = (ges == 0xcc) ? 'f' : (char)ges;
+	len = scnprintf(kbuf, sizeof(kbuf), "%c\n", ch);
+	if (len > count)
+		len = count;
+	if (copy_to_user(buf, kbuf, len))
+		return -EFAULT;
+
+	*ppos += len;
+	FTS_INFO("[GESTURE]CTP gesture ges:0x%02x char:%c", ges, ch);
+
+	return len;
+}
+
+static ssize_t gesture_data_write(struct file *file, const char __user *buf,
+				  size_t count, loff_t *ppos)
+{
+	char cmd[4] = { 0 };
+	int enable;
+	struct tran_gesture_map *matched = NULL;
+	int i;
+
+	if (count < 3)
+		return -EINVAL;
+
+	if (copy_from_user(cmd, buf, 3)) {
+		FTS_ERROR("[GESTURE]copy_from_user failed");
+		return -EFAULT;
+	}
+
+	if (cmd[2] == '1')
+		enable = 1;
+	else if (cmd[2] == '2')
+		enable = 0;
+	else
+		return -EINVAL;
+
+	for (i = 0; i < ARRAY_SIZE(gesture_maps); i++) {
+		if (strncmp(cmd, gesture_maps[i].name, 2) == 0) {
+			matched = &gesture_maps[i];
+			break;
+		}
+	}
+
+	if (!matched || matched->code == 0) {
+		FTS_ERROR("[GESTURE]bad cmd: %c%c%c", cmd[0], cmd[1], cmd[2]);
+		return -EINVAL;
+	}
+
+	FTS_INFO("[GESTURE]gesture_data_write code[0x%02x] enable[%d]",
+		 matched->code, enable);
+
+	switch (matched->type) {
+	case TRAN_GESTURE_DOUBLE:
+		gesturedouble_enabled = enable;
 		break;
-	case GESTURE_RIGHT:
-		gesture = KEY_GESTURE_RIGHT;
+	case TRAN_GESTURE_MUSIC:
+		gesturemusic_enabled = enable;
 		break;
-	case GESTURE_UP:
-		gesture = KEY_GESTURE_UP;
-		break;
-	case GESTURE_DOWN:
-		gesture = KEY_GESTURE_DOWN;
-		break;
-	case GESTURE_DOUBLECLICK:
-		gesture = KEY_GESTURE_U;
-		break;
-	case GESTURE_O:
-		gesture = KEY_GESTURE_O;
-		break;
-	case GESTURE_W:
-		gesture = KEY_GESTURE_W;
-		break;
-	case GESTURE_M:
-		gesture = KEY_GESTURE_M;
-		break;
-	case GESTURE_E:
-		gesture = KEY_GESTURE_E;
-		break;
-	case GESTURE_L:
-		gesture = KEY_GESTURE_L;
-		break;
-	case GESTURE_S:
-		gesture = KEY_GESTURE_S;
-		break;
-	case GESTURE_V:
-		gesture = KEY_GESTURE_V;
-		break;
-	case GESTURE_Z:
-		gesture = KEY_GESTURE_Z;
-		break;
-	case GESTURE_C:
-		gesture = KEY_GESTURE_C;
+	case TRAN_GESTURE_CHAR_ALL:
+		gesturechar_enabled = enable;
 		break;
 	default:
-		gesture = -1;
 		break;
 	}
-	/* report event key */
-	if (gesture != -1) {
-		FTS_DEBUG("Gesture Code=%d", gesture);
-		input_report_key(input_dev, gesture, 1);
-		input_sync(input_dev);
-		input_report_key(input_dev, gesture, 0);
-		input_sync(input_dev);
+
+	matched->enabled = enable ? 1 : 0;
+	if (fts_data)
+		fts_sync_gesture_mode(fts_data);
+
+	return count;
+}
+
+static const struct file_operations gesture_fops1 = {
+	.owner = THIS_MODULE,
+	.read = gesture_data_read,
+	.write = gesture_data_write,
+};
+
+static int gesture_init_node(void)
+{
+	struct proc_dir_entry *entry;
+
+	memset(&gesture_data, 0, sizeof(gesture_data));
+	entry = proc_create("gesture_function", 0666, NULL, &gesture_fops1);
+	if (!entry) {
+		FTS_ERROR("[GESTURE]Couldn't create proc entry[gesture_function]!");
+		return -ENOMEM;
 	}
+
+	entry = proc_create("gesture_state", 0666, NULL, &gesture_fops2);
+	if (!entry) {
+		FTS_ERROR("[GESTURE]Couldn't create proc entry[gesture_state]!");
+		remove_proc_entry("gesture_function", NULL);
+		return -ENOMEM;
+	}
+
+	FTS_INFO("[GESTURE]Create proc entry[gesture_function/gesture_state] success!");
+	return 0;
+}
+
+static void gesture_deinit_node(void)
+{
+	remove_proc_entry("gesture_state", NULL);
+	remove_proc_entry("gesture_function", NULL);
+}
+
+static u8 fts_gesture_id_to_tran(int gesture_id)
+{
+	switch (gesture_id) {
+	case GESTURE_DOUBLECLICK:
+		return 0xcc;
+	case GESTURE_LEFT:
+		return 0xbb;
+	case GESTURE_RIGHT:
+		return 0xaa;
+	case GESTURE_UP:
+		return 0xba;
+	case GESTURE_DOWN:
+		return 0xab;
+	case GESTURE_O:
+		return 'o';
+	case GESTURE_W:
+		return 'w';
+	case GESTURE_M:
+		return 'm';
+	case GESTURE_E:
+		return 'e';
+	case GESTURE_C:
+		return 'c';
+	case GESTURE_S:
+		return 's';
+	case GESTURE_V:
+		return 'v';
+	case GESTURE_Z:
+		return 'z';
+	default:
+		return 0xff;
+	}
+}
+
+static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
+{
+	u8 code;
+	int i;
+
+	FTS_DEBUG("gesture_id:0x%x", gesture_id);
+	code = fts_gesture_id_to_tran(gesture_id);
+	if (code == 0xff)
+		return;
+
+	for (i = 0; i < ARRAY_SIZE(gesture_maps); i++) {
+		if (gesture_maps[i].code == code) {
+			if (gesture_maps[i].type == TRAN_GESTURE_CHAR &&
+			    gesturechar_enabled != 1)
+				break;
+			if (!gesture_maps[i].enabled)
+				break;
+
+			mutex_lock(&gesture_data_mutex);
+			gesture_data.data[0] = code;
+			gesture_data.data[1] = 0;
+			gesture_data.data[2] = 0;
+			gesture_data.data[3] = 0;
+			mutex_unlock(&gesture_data_mutex);
+
+			input_report_key(gesture_input_dev ? gesture_input_dev : input_dev,
+					 KEY_GESTURE_F13, 1);
+			input_sync(gesture_input_dev ? gesture_input_dev : input_dev);
+			input_report_key(gesture_input_dev ? gesture_input_dev : input_dev,
+					 KEY_GESTURE_F13, 0);
+			input_sync(gesture_input_dev ? gesture_input_dev : input_dev);
+
+			FTS_INFO("[GESTURE]gesture report KEY_F13 (0x%02x) done!",
+				 code);
+			return;
+		}
+	}
+
+	FTS_INFO("[GESTURE]gesture 0x%02x (raw 0x%x) disabled", code, gesture_id);
 }
 
 /*****************************************************************************
@@ -398,6 +640,7 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
 
 	FTS_FUNC_ENTER();
 	input_set_capability(input_dev, EV_KEY, KEY_POWER);
+	input_set_capability(input_dev, EV_KEY, KEY_GESTURE_F13);
 	input_set_capability(input_dev, EV_KEY, KEY_GESTURE_U);
 	input_set_capability(input_dev, EV_KEY, KEY_GESTURE_UP);
 	input_set_capability(input_dev, EV_KEY, KEY_GESTURE_DOWN);
@@ -413,6 +656,7 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
 	input_set_capability(input_dev, EV_KEY, KEY_GESTURE_Z);
 	input_set_capability(input_dev, EV_KEY, KEY_GESTURE_C);
 
+	__set_bit(KEY_GESTURE_F13, input_dev->keybit);
 	__set_bit(KEY_GESTURE_RIGHT, input_dev->keybit);
 	__set_bit(KEY_GESTURE_LEFT, input_dev->keybit);
 	__set_bit(KEY_GESTURE_UP, input_dev->keybit);
@@ -429,6 +673,19 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
 	__set_bit(KEY_GESTURE_Z, input_dev->keybit);
 
 	fts_create_gesture_sysfs(ts_data->dev);
+	gesture_init_node();
+
+	gesture_input_dev = input_allocate_device();
+	if (gesture_input_dev) {
+		gesture_input_dev->name = "fts_gesture";
+		gesture_input_dev->id.bustype = BUS_I2C;
+		input_set_capability(gesture_input_dev, EV_KEY, KEY_GESTURE_F13);
+		if (input_register_device(gesture_input_dev)) {
+			FTS_ERROR("Failed to register gesture_input_dev");
+			input_free_device(gesture_input_dev);
+			gesture_input_dev = NULL;
+		}
+	}
 
 	memset(&fts_gesture_data, 0, sizeof(struct fts_gesture_st));
 	ts_data->gesture_mode = FTS_GESTURE_EN;
@@ -440,6 +697,11 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
 int fts_gesture_exit(struct fts_ts_data *ts_data)
 {
 	FTS_FUNC_ENTER();
+	if (gesture_input_dev) {
+		input_unregister_device(gesture_input_dev);
+		gesture_input_dev = NULL;
+	}
+	gesture_deinit_node();
 	sysfs_remove_group(&ts_data->dev->kobj, &fts_gesture_group);
 	FTS_FUNC_EXIT();
 	return 0;
