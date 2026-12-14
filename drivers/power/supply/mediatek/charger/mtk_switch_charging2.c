@@ -747,17 +747,12 @@ static void swchg_turn_on_charging(struct charger_manager *info)
 		pd_auth = propval.intval;
 
 	bms = power_supply_get_by_name("bms");
-	if (!bms) {
-  		pr_err("%s %d: get power supply failed!\n", __func__, __LINE__);
-		return;
+	if (bms) {
+		ret = power_supply_get_property(bms,
+				POWER_SUPPLY_PROP_AUTHENTIC, &propval);
+		if (!ret)
+			batt_auth = propval.intval;
 	}
-
-	ret = power_supply_get_property(bms,
-			POWER_SUPPLY_PROP_AUTHENTIC, &propval);
-	if (ret)
-		pr_err("Failed to read typec power role\n");
-	else
-		batt_auth = propval.intval;
 
 	dev = &(info->pdev->dev);
 	if (dev != NULL) {
@@ -810,8 +805,11 @@ static void swchg_turn_on_charging(struct charger_manager *info)
 		}
 	}
 
-	power_supply_set_property(bms,
-			POWER_SUPPLY_PROP_FASTCHARGE_MODE, &propval);
+	if (bms) {
+		power_supply_set_property(bms,
+				POWER_SUPPLY_PROP_FASTCHARGE_MODE, &propval);
+		power_supply_put(bms);
+	}
 	charger_dev_enable(info->chg1_dev, charging_enable);
 }
 
