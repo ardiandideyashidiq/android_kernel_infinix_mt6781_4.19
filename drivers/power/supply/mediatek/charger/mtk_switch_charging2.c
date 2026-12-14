@@ -172,16 +172,16 @@ static void swchg_select_charging_current_limit(struct charger_manager *info)
 		pd_auth = val.intval;
 
 	bms = power_supply_get_by_name("bms");
+	if (!bms)
+		bms = power_supply_get_by_name("battery");
 	if (!bms) {
-  		pr_err("%s %d: get power supply failed!\n", __func__, __LINE__);
+		pr_err("%s %d: get power supply failed!\n", __func__, __LINE__);
 		return;
 	}
 
 	ret = power_supply_get_property(bms,
 			POWER_SUPPLY_PROP_AUTHENTIC, &val);
-	if (ret)
-		pr_err("Failed to read typec power role\n");
-	else
+	if (!ret)
 		batt_auth = val.intval;
 
 	ret = power_supply_get_property(bms,
@@ -550,16 +550,16 @@ static void swchg_select_cv(struct charger_manager *info)
 		pd_auth = val.intval;
 
 	bms = power_supply_get_by_name("bms");
+	if (!bms)
+		bms = power_supply_get_by_name("battery");
 	if (!bms) {
-  		pr_err("%s %d: get power supply failed!\n", __func__, __LINE__);
+		pr_err("%s %d: get power supply failed!\n", __func__, __LINE__);
 		return;
 	}
 
 	ret = power_supply_get_property(bms,
 			POWER_SUPPLY_PROP_AUTHENTIC, &val);
-	if (ret)
-		pr_err("Failed to read typec power role\n");
-	else
+	if (!ret)
 		batt_auth = val.intval;
 
 	ret = power_supply_get_property(bms,
@@ -675,16 +675,16 @@ static int swchg_select_eoc(struct charger_manager *info)
 		pd_auth = val.intval;
 
 	bms = power_supply_get_by_name("bms");
+	if (!bms)
+		bms = power_supply_get_by_name("battery");
 	if (!bms) {
-  		pr_err("%s %d: get power supply failed!\n", __func__, __LINE__);
+		pr_err("%s %d: get power supply failed!\n", __func__, __LINE__);
 		return 0;
 	}
 
 	ret = power_supply_get_property(bms,
 			POWER_SUPPLY_PROP_AUTHENTIC, &val);
-	if (ret)
-		pr_err("Failed to read typec power role\n");
-	else
+	if (!ret)
 		batt_auth = val.intval;
 
 	batt_id = get_battery_id();

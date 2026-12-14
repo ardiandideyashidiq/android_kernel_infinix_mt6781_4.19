@@ -922,7 +922,7 @@ static int  tran_fp_probe(struct spi_device *tran_fp_dev)
 		status = tran_fp_get_power_val(tran_fp_datap, &power_val);
 	}
 	if(IS_ERR(tran_fp_datap->pins_spi_default)){
-		TRAN_FP_ERROR("pinctrl_lookup_state spi_default failed!");
+		TRAN_FP_DEBUG("pinctrl_lookup_state spi_default not set in DT");
 	} else {
 		status = pinctrl_select_state(tran_fp_datap->tran_pinctrl, tran_fp_datap->pins_spi_default);
 		if(status) {
