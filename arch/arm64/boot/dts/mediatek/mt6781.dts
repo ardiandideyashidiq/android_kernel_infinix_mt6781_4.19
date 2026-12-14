@@ -1736,7 +1736,7 @@
 					phandle = <0x65>;
 				};
 
-				mt_pmic_vbif28_ldo_reg: ldo_vbif28 {
+				ldo_vbif28 {
 					regulator-name = "vbif28";
 					regulator-min-microvolt = <0x2ab980>;
 					regulator-max-microvolt = <0x2ab980>;
@@ -2361,7 +2361,7 @@
 		bootmode = <0x91>;
 		gauge_name = "gauge";
 		alias_name = "MT6358";
-		vbif28-supply = <&mt_pmic_vbif28_ldo_reg>;
+		vbif28-supply = <0xba>;
 	};
 
 	battery {
