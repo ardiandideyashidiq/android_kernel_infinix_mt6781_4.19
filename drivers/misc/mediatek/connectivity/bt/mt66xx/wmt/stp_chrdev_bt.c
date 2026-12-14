@@ -753,8 +753,9 @@ static void pm_qos_set_feature(void)
 	node = of_find_compatible_node(NULL, NULL, "mediatek,bt");
 	if (node) {
 		rc = of_property_read_u32(node, DTS_QOS_KEY, &pm_qos_support);
-		if (!rc)
+		if (rc)
 			BT_LOG_PRT_ERR("get property[%s] fail!\n", DTS_QOS_KEY);
+		of_node_put(node);
 	} else
 		BT_LOG_PRT_ERR("get dts[mediatek,bt] fail!\n");
 
