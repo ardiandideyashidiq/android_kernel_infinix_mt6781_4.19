@@ -342,6 +342,17 @@
 	};
 };
 
+&i2c7 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	rfc_ta@1b {
+		compatible = "richtek,rfc_ta";
+		reg = <0x1b>;
+		status = "okay";
+	};
+};
+
 &odm {
 	led@6 {
 		compatible = "mediatek,lcd-backlight";
@@ -814,6 +825,16 @@
 	    pinctrl-1 = <&camaf_m1_gpio_on>;
 	    pinctrl-2 = <&camaf_m1_gpio_off>;
 	    status = "okay";
+	};
+	pca_rfc_ta {
+	    compatible = "richtek,pca_rfc_ta";
+	    status = "okay";
+	    vta_step = <0x14>;
+	    ita_step = <0x1e>;
+	    ita_gap_per_vstep = <0x14>;
+	    pwr_lmt;
+	    support_meas_cap;
+	    support_status;
 	};
 	mtk_pe50 {
 	    polling_interval = <0x2710>;
