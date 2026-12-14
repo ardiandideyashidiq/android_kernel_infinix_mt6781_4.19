@@ -21,6 +21,10 @@
 #include "compat/kernel_compat.h"
 
 #include "sulog/event.h"
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs.h>
+#define SUSFS_MAGIC 0xFAFAFAFA
+#endif
 
 uint32_t ksuver_override = 0;
 
@@ -129,6 +133,140 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd,
 #ifdef CONFIG_KSU_DEBUG
 	pr_info("sys_reboot: intercepted call! magic: 0x%x id: %d\n", magic1,
 		magic2);
+#endif
+
+	// Check if this is a SUSFS v2.x sys_reboot command
+#ifdef CONFIG_KSU_SUSFS
+	if (magic2 == (int)SUSFS_MAGIC && current_uid().val == 0) {
+		void __user *uarg = *arg;
+		int err = -EINVAL;
+
+		if (cmd == CMD_SUSFS_SHOW_VERSION) {
+			struct {
+				char susfs_version[16];
+				int err;
+			} info;
+			memset(&info, 0, sizeof(info));
+			strscpy(info.susfs_version, SUSFS_VERSION, sizeof(info.susfs_version));
+			info.err = 0;
+			if (copy_to_user(uarg, &info, sizeof(info)))
+				pr_err("susfs: CMD_SUSFS_SHOW_VERSION copy_to_user failed\n");
+			return 0;
+		}
+		if (cmd == CMD_SUSFS_SHOW_VARIANT) {
+			struct {
+				char susfs_variant[16];
+				int err;
+			} info;
+			memset(&info, 0, sizeof(info));
+			strscpy(info.susfs_variant, SUSFS_VARIANT, sizeof(info.susfs_variant));
+			info.err = 0;
+			if (copy_to_user(uarg, &info, sizeof(info)))
+				pr_err("susfs: CMD_SUSFS_SHOW_VARIANT copy_to_user failed\n");
+			return 0;
+		}
+		if (cmd == CMD_SUSFS_SHOW_ENABLED_FEATURES) {
+			struct {
+				char enabled_features[8192];
+				int err;
+			} *info = kzalloc(sizeof(*info), GFP_KERNEL);
+			if (info) {
+				size_t pos = 0;
+#ifdef CONFIG_KSU_SUSFS_SUS_PATH
+				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_SUS_PATH\n");
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
+				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_SUS_MOUNT\n");
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT
+				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_SUS_KSTAT\n");
+#endif
+#ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
+				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_TRY_UMOUNT\n");
+#endif
+#ifdef CONFIG_KSU_SUSFS_SPOOF_UNAME
+				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_SPOOF_UNAME\n");
+#endif
+#ifdef CONFIG_KSU_SUSFS_ENABLE_LOG
+				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_ENABLE_LOG\n");
+#endif
+#ifdef CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\n");
+#endif
+#ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
+				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_OPEN_REDIRECT\n");
+#endif
+				info->err = 0;
+				if (copy_to_user(uarg, info, sizeof(*info)))
+					pr_err("susfs: CMD_SUSFS_SHOW_ENABLED_FEATURES copy_to_user failed\n");
+				kfree(info);
+			}
+			return 0;
+		}
+#ifdef CONFIG_KSU_SUSFS_ENABLE_LOG
+		if (cmd == CMD_SUSFS_ENABLE_LOG) {
+			struct {
+				bool enabled;
+				int err;
+			} info;
+			if (!copy_from_user(&info, uarg, sizeof(info))) {
+				susfs_set_log(info.enabled);
+				info.err = 0;
+				if (copy_to_user(uarg, &info, sizeof(info)))
+					pr_err("susfs: CMD_SUSFS_ENABLE_LOG copy_to_user failed\n");
+			}
+			return 0;
+		}
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_PATH
+		if (cmd == CMD_SUSFS_ADD_SUS_PATH) {
+			err = susfs_add_sus_path(uarg);
+			return 0;
+		}
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
+		if (cmd == CMD_SUSFS_ADD_SUS_MOUNT) {
+			err = susfs_add_sus_mount(uarg);
+			return 0;
+		}
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT
+		if (cmd == CMD_SUSFS_ADD_SUS_KSTAT || cmd == CMD_SUSFS_ADD_SUS_KSTAT_STATICALLY) {
+			err = susfs_add_sus_kstat(uarg);
+			return 0;
+		}
+		if (cmd == CMD_SUSFS_UPDATE_SUS_KSTAT) {
+			err = susfs_update_sus_kstat(uarg);
+			return 0;
+		}
+#endif
+#ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
+		if (cmd == CMD_SUSFS_ADD_TRY_UMOUNT) {
+			err = susfs_add_try_umount(uarg);
+			return 0;
+		}
+#endif
+#ifdef CONFIG_KSU_SUSFS_SPOOF_UNAME
+		if (cmd == CMD_SUSFS_SET_UNAME) {
+			err = susfs_set_uname(uarg);
+			return 0;
+		}
+#endif
+#ifdef CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+		if (cmd == CMD_SUSFS_SET_CMDLINE_OR_BOOTCONFIG) {
+			err = susfs_set_cmdline_or_bootconfig(uarg);
+			return 0;
+		}
+#endif
+#ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
+		if (cmd == CMD_SUSFS_ADD_OPEN_REDIRECT) {
+			err = susfs_add_open_redirect(uarg);
+			return 0;
+		}
+#endif
+		(void)err;
+		return 0;
+	}
 #endif
 
 	// Check if this is a request to install KSU fd
