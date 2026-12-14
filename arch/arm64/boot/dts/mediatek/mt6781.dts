@@ -2929,6 +2929,11 @@
 		phandle = <0xec>;
 	};
 
+	bt {
+		compatible = "mediatek,bt";
+		pm_qos_support = <0x01>;
+	};
+
 	btif@1100c000 {
 		compatible = "mediatek,btif";
 		reg = <0x00 0x1100c000 0x00 0x1000 0x00 0x10201080 0x00 0x80 0x00 0x10201100 0x00 0x80>;
@@ -4880,6 +4885,13 @@
 	};
 
 	md1_sim1_hot_plug_eint {
+		compatible = "mediatek,md1_sim1_hot_plug_eint-eint";
+		interrupts = <0x00 0x08>;
+		debounce = <0x00 0x2710>;
+		dedicated = <0x00 0x00>;
+		src_pin = <0x00 0x01>;
+		sockettype = <0x00 0x00>;
+		status = "okay";
 		phandle = <0x12c>;
 	};
 
