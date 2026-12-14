@@ -112,8 +112,12 @@ static bool sugov_should_update_freq(struct sugov_policy *sg_policy, u64 time)
 	 * to the separate rate limits.
 	 */
 
-	delta_ns = time - sg_policy->last_freq_update_time;
-	return delta_ns >= sg_policy->min_rate_limit_ns;
+	/*
+	 * Ignore rate limit on early entry so scaling up is never delayed
+	 * (Sultan 56040db3); scaling down is still rate-limited in
+	 * sugov_up_down_rate_limit().
+	 */
+	return true;
 }
 
 static bool sugov_up_down_rate_limit(struct sugov_policy *sg_policy, u64 time,
@@ -121,11 +125,11 @@ static bool sugov_up_down_rate_limit(struct sugov_policy *sg_policy, u64 time,
 {
 	s64 delta_ns;
 
-	delta_ns = time - sg_policy->last_freq_update_time;
+	/* Never rate-limit frequency increases */
+	if (next_freq > sg_policy->next_freq)
+		return false;
 
-	if (next_freq > sg_policy->next_freq &&
-	    delta_ns < sg_policy->up_rate_delay_ns)
-			return true;
+	delta_ns = time - sg_policy->last_freq_update_time;
 
 	if (next_freq < sg_policy->next_freq &&
 	    delta_ns < sg_policy->down_rate_delay_ns)
