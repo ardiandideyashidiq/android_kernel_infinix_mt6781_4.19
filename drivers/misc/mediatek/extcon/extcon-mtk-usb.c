@@ -454,30 +454,50 @@ static int mtk_usb_extcon_tcpc_init(struct mtk_extcon_info *extcon)
 static void mtk_usb_extcon_update_otg(struct mtk_extcon_info *extcon)
 {
 	int id;
-	int val = 0;
+	int val = 0, val0 = 0;
+	int min_val, max_val, sum = 0, avg;
 	int i, ret;
 	bool otg_on = false;
 
-	if (extcon->fake_typec_otg_detect && extcon->otg_adc_ch) {
-		for (i = 0; i < 3; i++) {
-			ret = iio_read_channel_processed(extcon->otg_adc_ch,
-							 &val);
-			if (ret < 0) {
-				dev_info(extcon->dev,
-					"AUX_CHG read fail(%d)\n", ret);
+	id = extcon->id_gpiod ?
+		gpiod_get_value_cansleep(extcon->id_gpiod) : 1;
+
+	if (!id && extcon->fake_typec_otg_detect && extcon->otg_adc_ch) {
+		ret = iio_read_channel_processed(extcon->otg_adc_ch, &val0);
+		if (ret < 0) {
+			dev_info(extcon->dev, "AUX_CHG read fail(%d)\n", ret);
+			val = -1;
+		} else {
+			min_val = val0;
+			max_val = val0;
+			for (i = 0; i < 3; i++) {
+				ret = iio_read_channel_processed(
+					extcon->otg_adc_ch, &val);
+				if (ret < 0) {
+					dev_info(extcon->dev,
+						"AUX_CHG read fail(%d)\n", ret);
+					break;
+				}
+				if (val < min_val)
+					min_val = val;
+				if (val > max_val)
+					max_val = val;
+				sum += val;
+				msleep(20);
+			}
+			if (ret >= 0) {
+				avg = sum / 3;
+				val = (avg > val0) ? max_val : min_val;
+			} else {
 				val = -1;
 			}
-			if (i < 2)
-				msleep(20);
 		}
-		dev_info(extcon->dev, "AUX_CHG val=%d, chg_type=%d\n",
-			val, mt_get_charger_type());
+		dev_info(extcon->dev, "id=%d, AUX_CHG val=%d, chg_type=%d\n",
+			id, val, mt_get_charger_type());
 		if (val >= 180 && val <= 400 &&
 		    mt_get_charger_type() != STANDARD_CHARGER)
 			otg_on = true;
 	} else {
-		id = extcon->id_gpiod ?
-			gpiod_get_value_cansleep(extcon->id_gpiod) : 1;
 		otg_on = !id;
 	}
 
@@ -503,8 +523,9 @@ static irqreturn_t mtk_usb_idpin_handle(int irq, void *dev_id)
 {
 	struct mtk_extcon_info *extcon = dev_id;
 
-	/* issue detection work */
-	queue_delayed_work(system_power_efficient_wq, &extcon->wq_detcable, 0);
+	/* debounce 200ms to match stock before sampling AUX_CHG */
+	mod_delayed_work(system_power_efficient_wq, &extcon->wq_detcable,
+			 msecs_to_jiffies(200));
 
 	return IRQ_HANDLED;
 }
