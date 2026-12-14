@@ -11,6 +11,7 @@ struct mtk_extcon_info {
 	struct workqueue_struct *extcon_wq;
 	struct regulator *vbus;
 	struct gpio_desc *id_gpiod;
+	struct iio_channel *otg_adc_ch;
 	unsigned int vbus_vol;
 	unsigned int vbus_cur;
 	unsigned int id_irq;

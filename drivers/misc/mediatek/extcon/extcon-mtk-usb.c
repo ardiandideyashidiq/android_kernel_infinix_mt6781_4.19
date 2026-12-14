@@ -3,8 +3,10 @@
  * Copyright (C) 2020 MediaTek Inc.
  */
 
+#include <linux/delay.h>
 #include <linux/extcon-provider.h>
 #include <linux/gpio/consumer.h>
+#include <linux/iio/consumer.h>
 #include <linux/init.h>
 #include <linux/interrupt.h>
 #include <linux/irq.h>
@@ -19,6 +21,7 @@
 #include <linux/slab.h>
 #include <linux/usb/role.h>
 #include <linux/workqueue.h>
+#include <mt-plat/v1/charger_type.h>
 
 #include "extcon-mtk-usb.h"
 
@@ -441,25 +444,52 @@ static int mtk_usb_extcon_tcpc_init(struct mtk_extcon_info *extcon)
 }
 #endif
 
+static void mtk_usb_extcon_update_otg(struct mtk_extcon_info *extcon)
+{
+	int id;
+	int val = 0;
+	int i, ret;
+	bool otg_on = false;
+
+	if (extcon->fake_typec_otg_detect && extcon->otg_adc_ch) {
+		for (i = 0; i < 3; i++) {
+			ret = iio_read_channel_processed(extcon->otg_adc_ch,
+							 &val);
+			if (ret < 0) {
+				dev_info(extcon->dev,
+					"AUX_CHG read fail(%d)\n", ret);
+				val = -1;
+			}
+			if (i < 2)
+				msleep(20);
+		}
+		dev_info(extcon->dev, "AUX_CHG val=%d, chg_type=%d\n",
+			val, mt_get_charger_type());
+		if (val >= 180 && val <= 400 &&
+		    mt_get_charger_type() != STANDARD_CHARGER)
+			otg_on = true;
+	} else {
+		id = extcon->id_gpiod ?
+			gpiod_get_value_cansleep(extcon->id_gpiod) : 1;
+		otg_on = !id;
+	}
+
+	if (otg_on) {
+		mtk_usb_extcon_set_vbus(extcon, true);
+		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_HOST);
+	} else if (extcon->c_role == DUAL_PROP_DR_HOST || extcon->vbus_on) {
+		mtk_usb_extcon_set_vbus(extcon, false);
+		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_NONE);
+	}
+}
+
 static void mtk_usb_extcon_detect_cable(struct work_struct *work)
 {
 	struct mtk_extcon_info *extcon = container_of(to_delayed_work(work),
 						    struct mtk_extcon_info,
 						    wq_detcable);
-	int id;
 
-	/* check ID and update cable state */
-	id = extcon->id_gpiod ?
-		gpiod_get_value_cansleep(extcon->id_gpiod) : 1;
-
-	/* at first we clean states which are no longer active */
-	if (id) {
-		mtk_usb_extcon_set_vbus(extcon, false);
-		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_NONE);
-	} else {
-		mtk_usb_extcon_set_vbus(extcon, true);
-		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_HOST);
-	}
+	mtk_usb_extcon_update_otg(extcon);
 }
 
 static irqreturn_t mtk_usb_idpin_handle(int irq, void *dev_id)
@@ -509,10 +539,8 @@ static int mtk_usb_extcon_id_pin_init(struct mtk_extcon_info *extcon)
 	// get id pin value when boot on
 	id = extcon->id_gpiod ?	gpiod_get_value_cansleep(extcon->id_gpiod) : 1;
 	dev_info(extcon->dev, "id value : %d\n", id);
-	if (!id) {
-		mtk_usb_extcon_set_vbus(extcon, true);
-		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_HOST);
-	}
+	if (!id || (extcon->fake_typec_otg_detect && extcon->otg_adc_ch))
+		mtk_usb_extcon_update_otg(extcon);
 
 	return 0;
 }
@@ -632,6 +660,16 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 			"fake_typec_otg_detect");
 	dev_info(dev, "%s: fake_typec_otg_detect = %d\n",
 		__func__, extcon->fake_typec_otg_detect);
+	if (extcon->fake_typec_otg_detect) {
+		extcon->otg_adc_ch = devm_iio_channel_get(dev, "AUX_CHG");
+		if (IS_ERR(extcon->otg_adc_ch)) {
+			ret = PTR_ERR(extcon->otg_adc_ch);
+			extcon->otg_adc_ch = NULL;
+			if (ret == -EPROBE_DEFER)
+				return ret;
+			dev_err(dev, "failed to get AUX_CHG (%d)\n", ret);
+		}
+	}
 
 	extcon->extcon_wq = create_singlethread_workqueue("extcon_usb");
 	if (!extcon->extcon_wq)
