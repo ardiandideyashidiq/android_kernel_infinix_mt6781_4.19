@@ -878,6 +878,28 @@
 	    support_meas_cap;
 	    support_status;
 	};
+	usb_switch {
+	    compatible = "tran,usb_switch";
+	    rfc,sda8_gpio = <&pio 159 0>;
+	    rfc,scl8_gpio = <&pio 158 0>;
+	    pinctrl-names = "dv2_usb_switch_gpio_init1",
+			    "dv2_usb_switch_gpio_high1",
+			    "dv2_usb_switch_gpio_low1",
+			    "dv2_rfc_sda8",
+			    "dv2_rfc_scl8",
+			    "dv2_usb_switch_gpio_init2",
+			    "dv2_usb_switch_gpio_high2",
+			    "dv2_usb_switch_gpio_low2";
+	    pinctrl-0 = <&dualdefault1>;
+	    pinctrl-1 = <&dv2_high1>;
+	    pinctrl-2 = <&dv2_low1>;
+	    pinctrl-3 = <&dv2_i2c_sda8>;
+	    pinctrl-4 = <&dv2_i2c_scl8>;
+	    pinctrl-5 = <&dualdefault2>;
+	    pinctrl-6 = <&dv2_high2>;
+	    pinctrl-7 = <&dv2_low2>;
+	    status = "okay";
+	};
 	mtk_pe50 {
 	    polling_interval = <0x2710>;
 	    ta_cv_ss_repeat_tmin = <0x19>;
@@ -1146,6 +1168,56 @@
 		pins_cmd_dat {
 			pinmux = <0xac00>;
 			output-high;
+		};
+	};
+
+	dualdefault1: dualdefault1 {
+	};
+
+	dv2_high1: dv2_high1 {
+		pins_cmd_dat {
+			pinmux = <0xab00>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	dv2_low1: dv2_low1 {
+		pins_cmd_dat {
+			pinmux = <0xab00>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	dualdefault2: dualdefault2 {
+	};
+
+	dv2_high2: dv2_high2 {
+		pins_cmd_dat {
+			pinmux = <0xab00>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	dv2_low2: dv2_low2 {
+		pins_cmd_dat {
+			pinmux = <0xab00>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	dv2_i2c_sda8: dv2_i2c_sda8 {
+		pins_cmd_dat {
+			pinmux = <0x9f01>;
+		};
+	};
+
+	dv2_i2c_scl8: dv2_i2c_scl8 {
+		pins_cmd_dat {
+			pinmux = <0x9e01>;
 		};
 	};
 };
