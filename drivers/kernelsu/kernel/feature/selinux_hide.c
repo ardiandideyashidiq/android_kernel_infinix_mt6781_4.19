@@ -37,6 +37,10 @@ extern struct selinux_state selinux_state;
 
 #define KSU_SEL_CONTEXT_INO 5
 #define KSU_SEL_ACCESS_INO  6
+#define KSU_SEL_CREATE_INO  7
+#define KSU_SEL_RELABEL_INO 8
+#define KSU_SEL_USER_INO    9
+#define KSU_SEL_MEMBER_INO  14
 
 static bool ksu_selinux_hide_enabled __read_mostly = true;
 
@@ -197,13 +201,39 @@ struct ksu_dirty_rule {
 };
 
 static const struct ksu_dirty_rule ksu_dirty_rules[] = {
-    { "u:r:shell:s0",         "u:r:su:s0"                   },
-    { "u:r:adbd:s0",          "u:r:adbroot:s0"              },
-    { "u:r:zygote:s0",        "u:object_r:adb_data_file:s0" },
-    { "u:r:magisk:s0",        "u:r:droidspacesd:s0"         },
-    { "u:r:su:s0",            "u:r:droidspacesd:s0"         },
-    { "u:r:system_server:s0", "u:r:droidspacesd:s0"         },
+    { "u:r:shell:s0",         "u:r:su:s0"                       },
+    { "u:r:adbd:s0",          "u:r:adbroot:s0"                  },
+    { "u:r:zygote:s0",        "u:object_r:adb_data_file:s0"     },
+    { "u:r:zygote:s0",        "u:object_r:apk_data_file:s0"     },
+    { "u:r:zygote:s0",        "u:object_r:shell_data_file:s0"   },
+    { "u:r:netd:s0",          "u:object_r:adb_data_file:s0"     },
+    { "u:r:kernel:s0",        "u:object_r:adb_data_file:s0"     },
+    { "u:r:kernel:s0",        "u:object_r:apk_data_file:s0"     },
+    { "u:r:kernel:s0",        "u:object_r:shell_data_file:s0"   },
+    { "u:r:kernel:s0",        "u:object_r:packages_list_file:s0"},
+    { "u:r:kernel:s0",        "u:object_r:system_data_file:s0"  },
+    { "u:r:magisk:s0",        "u:r:droidspacesd:s0"             },
+    { "u:r:su:s0",            "u:r:droidspacesd:s0"             },
+    { "u:r:system_server:s0", "u:r:droidspacesd:s0"             },
 };
+
+bool ksu_selinux_hide_check_buf(const void *buf, size_t size)
+{
+    char kbuf[256];
+    size_t len;
+
+    if (unlikely(!ksu_selinux_hide_enabled))
+        return false;
+    if (likely(current_uid().val < 10000))
+        return false;
+    if (!buf || !size)
+        return false;
+
+    len = size < sizeof(kbuf) - 1 ? size : sizeof(kbuf) - 1;
+    memcpy(kbuf, buf, len);
+    kbuf[len] = '\0';
+    return ksu_should_hide_context(kbuf);
+}
 
 static bool ksu_is_dirty_access_query(const char *scon, const char *tcon)
 {
@@ -300,7 +330,9 @@ static __nocfi ssize_t ksu_sel_write(struct file *file, const char __user *ubuf,
         goto passthrough;
 
     ino = file_inode(file)->i_ino;
-    if (ino != KSU_SEL_CONTEXT_INO && ino != KSU_SEL_ACCESS_INO)
+    if (ino != KSU_SEL_CONTEXT_INO && ino != KSU_SEL_ACCESS_INO &&
+        ino != KSU_SEL_CREATE_INO && ino != KSU_SEL_RELABEL_INO &&
+        ino != KSU_SEL_USER_INO && ino != KSU_SEL_MEMBER_INO)
         goto passthrough;
 
     len = size < sizeof(kbuf) - 1 ? size : sizeof(kbuf) - 1;
@@ -308,9 +340,10 @@ static __nocfi ssize_t ksu_sel_write(struct file *file, const char __user *ubuf,
         goto passthrough;
     kbuf[len] = 0;
 
-    if (ino == KSU_SEL_CONTEXT_INO) {
+    if (ino != KSU_SEL_ACCESS_INO) {
         if (ksu_should_hide_context(kbuf)) {
-            pr_info_ratelimited("selinux_hide: blocked context: %.40s\n", kbuf);
+            pr_info_ratelimited("selinux_hide: blocked ino=%lu context: %.40s\n",
+                                (unsigned long)ino, kbuf);
             /* Consume simple_transaction FD state just like stock sel_write_context() */
             simple_transaction_get(file, ubuf, size);
             return -EINVAL;

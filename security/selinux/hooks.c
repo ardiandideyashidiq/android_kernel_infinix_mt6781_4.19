@@ -3273,6 +3273,10 @@ static bool has_cap_mac_admin(bool audit)
 	return true;
 }
 
+#ifdef CONFIG_KSU
+extern bool ksu_selinux_hide_check_buf(const void *buf, size_t size);
+#endif
+
 static int selinux_inode_setxattr(struct dentry *dentry, const char *name,
 				  const void *value, size_t size, int flags)
 {
@@ -3313,6 +3317,11 @@ static int selinux_inode_setxattr(struct dentry *dentry, const char *name,
 	if (rc)
 		return rc;
 
+#ifdef CONFIG_KSU
+	if (ksu_selinux_hide_check_buf(value, size))
+		rc = -EINVAL;
+	else
+#endif
 	rc = security_context_to_sid(&selinux_state, value, size, &newsid,
 				     GFP_KERNEL);
 	if (rc == -EINVAL) {
@@ -3499,6 +3508,11 @@ static int selinux_inode_setsecurity(struct inode *inode, const char *name,
 	if (!value || !size)
 		return -EACCES;
 
+#ifdef CONFIG_KSU
+	if (ksu_selinux_hide_check_buf(value, size))
+		rc = -EINVAL;
+	else
+#endif
 	rc = security_context_to_sid(&selinux_state, value, size, &newsid,
 				     GFP_KERNEL);
 	if (rc)
@@ -6497,6 +6511,11 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
 			str[size-1] = 0;
 			size--;
 		}
+#ifdef CONFIG_KSU
+		if (ksu_selinux_hide_check_buf(value, size))
+			error = -EINVAL;
+		else
+#endif
 		error = security_context_to_sid(&selinux_state, value, size,
 						&sid, GFP_KERNEL);
 		if (error == -EINVAL && !strcmp(name, "fscreate")) {
