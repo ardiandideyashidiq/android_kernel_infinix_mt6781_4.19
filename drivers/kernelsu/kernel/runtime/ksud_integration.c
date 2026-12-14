@@ -1019,7 +1019,7 @@ static noinline void ksu_common_newfstat_ret(unsigned int fd_int, void **statbuf
 
 void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr)
 {
-	if (likely(!ksu_vfs_read_hook))
+	if (likely(!ksu_init_rc_hook || !ksu_vfs_read_hook))
 		return;
 
 	ksu_common_newfstat_ret(*fd, (void **)statbuf_ptr, STAT_NATIVE, "sys_newfstat");
