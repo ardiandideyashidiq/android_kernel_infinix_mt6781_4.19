@@ -798,9 +798,6 @@ static int AF_i2c_probe(struct i2c_client *client,
 
 static int AF_probe(struct platform_device *pdev)
 {
-	if (AF_i2c_driver.driver.p)
-		return 0;
-
 	return i2c_add_driver(&AF_i2c_driver);
 }
 
@@ -846,10 +843,20 @@ static struct platform_device g_stAF_device = {
 
 static int __init MAINAF_i2C_init(void)
 {
+#ifdef CONFIG_OF
+	struct device_node *np =
+		of_find_compatible_node(NULL, NULL, "mediatek,camera_af_lens");
+#endif
+
 #if I2C_CONFIG_SETTING == 1
 	i2c_register_board_info(LENS_I2C_BUSNUM, &kd_lens_dev, 1);
 #endif
 
+#ifdef CONFIG_OF
+	if (np) {
+		of_node_put(np);
+	} else
+#endif
 	if (platform_device_register(&g_stAF_device)) {
 		LOG_INF("failed to register AF driver\n");
 		return -ENODEV;
