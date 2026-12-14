@@ -624,10 +624,8 @@ static int get_battery_id(void) {
 	struct power_supply *bms = NULL;
 
 	bms = power_supply_get_by_name("bms");
-	if (!bms) {
-		pr_err("%s: get power supply failed\n", __func__);
+	if (!bms)
 		return 2;
-	}
 	ret = power_supply_get_property(bms,POWER_SUPPLY_PROP_MI_BATTERY_ID,&propval);
 	if (ret < 0) {
 		pr_err("%s: psy type failed, ret = %d\n", __func__, ret);
@@ -1337,10 +1335,8 @@ static int mtk_switch_chr_full(struct charger_manager *info)
 	static int over_heat_flag;
 
 	bms = power_supply_get_by_name("bms");
-	if (!bms) {
-  		pr_err("%s %d: get power supply failed!\n", __func__, __LINE__);
+	if (!bms)
 		return 0;
-	}
  
  	ret = power_supply_get_property(bms, POWER_SUPPLY_PROP_BQ_TRUE_RM, &propval);
   	if (ret < 0){

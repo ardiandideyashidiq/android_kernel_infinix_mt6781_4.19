@@ -266,7 +266,7 @@ struct platform_driver gps_lna_dev_drv = {
 	.resume = gps_lna_plat_resume,
 /* #endif */
 	.driver = {
-		.name = "gps", /* mediatek,gps */
+		.name = "gps_lna", /* mediatek,gps */
 		.owner = THIS_MODULE,
 /* #ifdef CONFIG_PM */
 		.pm = &gps_lna_drv_pm_ops,

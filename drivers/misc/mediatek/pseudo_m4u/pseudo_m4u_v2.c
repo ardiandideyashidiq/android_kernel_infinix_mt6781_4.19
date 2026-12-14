@@ -227,7 +227,7 @@ int larb_clock_on(int larb, bool config_mtcmos)
 
 	if (!pseudo_dev_larb[larb].dev ||
 	    !strcmp(pseudo_larbname[larb], "m4u_none")) {
-		M4U_MSG("ignore the invalid larb:%d\n", larb);
+		pr_debug("ignore the invalid larb:%d\n", larb);
 		return 0;
 	}
 
@@ -257,7 +257,7 @@ void larb_clock_off(int larb, bool config_mtcmos)
 
 	if (!pseudo_dev_larb[larb].dev ||
 	    !strcmp(pseudo_larbname[larb], "m4u_none")) {
-		M4U_MSG("ignore the invalid larb:%d\n", larb);
+		pr_debug("ignore the invalid larb:%d\n", larb);
 		return;
 	}
 

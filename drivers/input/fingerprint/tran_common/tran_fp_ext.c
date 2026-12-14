@@ -1056,7 +1056,7 @@ void tran_netlink_send(struct tran_fp_data *tran_fp_datap, const int cmd)
 	}
 
 	if (! pid) {
-		TRAN_FP_ERROR("[%s] invalid PID\n", __func__);
+		TRAN_FP_DEBUG("[%s] invalid PID\n", __func__);
 		return;
 	}
 
@@ -1103,7 +1103,7 @@ void tran_netlink_bio_send(struct tran_fp_data *tran_fp_datap, const int cmd)
 	}
 
 	if (! pid) {
-		TRAN_FP_ERROR("[%s] invalid PID\n", __func__);
+		TRAN_FP_DEBUG("[%s] invalid PID\n", __func__);
 		return;
 	}
 
