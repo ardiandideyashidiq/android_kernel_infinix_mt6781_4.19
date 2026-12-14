@@ -1137,6 +1137,8 @@ struct class *stpgps2_class;
 #endif
 #endif
 
+static bool gps_drv_inited;
+
 static int GPS_init(void)
 {
 	dev_t dev = MKDEV(GPS_major, 0);
@@ -1152,6 +1154,9 @@ static int GPS_init(void)
 #endif
 #endif
 	int alloc_ret = 0;
+
+	if (gps_drv_inited)
+		return 0;
 
 #ifdef CONFIG_GPS_CTRL_LNA_SUPPORT
 	gps_lna_linux_plat_drv_register();
@@ -1237,6 +1242,7 @@ static int GPS_init(void)
 	sema_init(&rd_mtx2, 1);
 #endif
 
+	gps_drv_inited = true;
 	return 0;
 
 error:
@@ -1279,6 +1285,9 @@ static void GPS_exit(void)
 #ifdef CONFIG_GPSL5_SUPPORT
 	dev_t dev2 = MKDEV(GPS_major, 1);
 #endif
+	if (!gps_drv_inited)
+		return;
+	gps_drv_inited = false;
 #if WMT_CREATE_NODE_DYNAMIC || REMOVE_MK_NODE
 	device_destroy(stpgps_class, dev);
 	class_destroy(stpgps_class);
