@@ -4906,7 +4906,7 @@
 		power_path_support;
 		max_charger_voltage = <0x632ea0>;
 		fast_charge_voltage = <0x2dc6c0>;
-		usb_charger_current = <0x7a120>;
+		usb_charger_current = <0xdbba0>;
 		ac_charger_current = <0x1f47d0>;
 		ac_charger_input_current = <0x30d400>;
 		non_std_ac_charger_current = <0x7a120>;
@@ -4934,8 +4934,8 @@
 		max_dmivr_charger_current = <0x155cc0>;
 		usb_charger_current_suspend = <0x00>;
 		usb_charger_current_unconfigured = <0x11170>;
-		usb_charger_current_configured = <0x7a120>;
-		usb_charger_current = <0x7a120>;
+		usb_charger_current_configured = <0xdbba0>;
+		usb_charger_current = <0xdbba0>;
 		ac_charger_current = <0x1f47d0>;
 		ac_charger_input_current = <0x30d400>;
 		non_std_ac_charger_current = <0x7a120>;
