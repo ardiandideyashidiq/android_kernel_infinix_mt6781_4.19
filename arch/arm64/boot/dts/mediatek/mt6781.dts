@@ -4942,10 +4942,11 @@
 		compatible = "mediatek,charger";
 		bootmode = <0x91>;
 		algorithm_name = "SwitchCharging2";
+		enable_pe_5;
 		enable_type_c;
 		power_path_support;
 		enable_dynamic_mivr;
-		battery_cv = <0x426030>;
+		battery_cv = <0x43e6d0>;
 		max_charger_voltage = <0x632ea0>;
 		min_charger_voltage = <0x4630c0>;
 		min_charger_voltage_1 = <0x432380>;
