@@ -150,7 +150,7 @@ int ksu_handle_prctl(int option, unsigned long arg2, unsigned long arg3,
 	}
 
 	if (current_uid().val != 0) {
-		return 0;
+		return -EINVAL;
 	}
 
 #ifdef CONFIG_KSU_SUSFS_SUS_PATH
