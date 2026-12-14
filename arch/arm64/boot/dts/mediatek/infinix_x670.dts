@@ -1062,6 +1062,39 @@
 			bias-pull-down;
 		};
 	};
+
+	gps_default: gps_default {
+	};
+
+	gps_l1_lna_0: gps_l1_lna@0 {
+		pins_cmd_dat {
+			pinmux = <0xac00>;
+			output-low;
+		};
+	};
+
+	gps_l1_lna_1: gps_l1_lna@1 {
+		pins_cmd_dat {
+			pinmux = <0xac02>;
+		};
+	};
+
+	gps_l1_lna_2: gps_l1_lna@2 {
+		pins_cmd_dat {
+			pinmux = <0xac00>;
+			output-high;
+		};
+	};
+};
+
+&gps {
+	pinctrl-names = "default", "gps_l1_lna_disable",
+			"gps_l1_lna_dsp_ctrl", "gps_l1_lna_enable";
+	pinctrl-0 = <&gps_default>;
+	pinctrl-1 = <&gps_l1_lna_0>;
+	pinctrl-2 = <&gps_l1_lna_1>;
+	pinctrl-3 = <&gps_l1_lna_2>;
+	status = "okay";
 };
 
 &odm {
