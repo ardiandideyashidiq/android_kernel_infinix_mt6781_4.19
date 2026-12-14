@@ -862,15 +862,14 @@ static long tran_fp_pinctrl_init(struct tran_fp_data * tran_fp_dev)
 	}
 	tran_fp_dev->pins_spi_default = pinctrl_lookup_state(tran_fp_dev->tran_pinctrl,TRAN_FP_SPI_DEFAULT);
 	if(IS_ERR(tran_fp_dev->pins_spi_default)){
-		TRAN_FP_ERROR("pinctrl_lookup_state spi_default failed!");
-		ret=PTR_ERR(tran_fp_dev->pins_spi_default);
+		TRAN_FP_DEBUG("pinctrl_lookup_state spi_default not set in DT");
 		goto no_spi_dts_default_config_no_influence;
 	}
 no_spi_dts_default_config_no_influence:
 	tran_fp_dev->pins_spi_gpio = pinctrl_lookup_state(tran_fp_dev->tran_pinctrl,TRAN_FP_SPI_GPIO);
 	if(IS_ERR(tran_fp_dev->pins_spi_gpio)){
 		ret = PTR_ERR(tran_fp_dev->pins_spi_gpio);
-		TRAN_FP_ERROR("pinctrl_lookup_state spi_gpio failed! ret = %ld", ret);
+		TRAN_FP_DEBUG("pinctrl_lookup_state spi_gpio not set in DT, ret = %ld", ret);
 	}
 	return 0;
 lookup_state_fail:
