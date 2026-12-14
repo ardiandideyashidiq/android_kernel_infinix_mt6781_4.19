@@ -1335,26 +1335,15 @@ static int mtk_switch_chr_full(struct charger_manager *info)
 	static int over_heat_flag;
 
 	bms = power_supply_get_by_name("bms");
-	if (!bms)
-		return 0;
- 
- 	ret = power_supply_get_property(bms, POWER_SUPPLY_PROP_BQ_TRUE_RM, &propval);
-  	if (ret < 0){
- 		pr_err("%s %d: psy type failed, ret = %d\n", __func__, __LINE__, ret);
- 		return 0;
- 	} else {
- 		pr_err("%s: capacity = %d\n", __func__, propval.intval);
-		rm_soc = propval.intval;
- 	}
-
-	ret = power_supply_get_property(bms, POWER_SUPPLY_PROP_BQ_TRUE_FCC, &propval);
-  	if (ret < 0){
- 		pr_err("%s %d: psy type failed, ret = %d\n", __func__, __LINE__, ret);
- 		return 0;
- 	} else {
- 		pr_err("%s: capacity = %d\n", __func__, propval.intval);
-		fcc_soc = propval.intval;
- 	}
+	if (bms) {
+		ret = power_supply_get_property(bms, POWER_SUPPLY_PROP_BQ_TRUE_RM, &propval);
+		if (ret == 0)
+			rm_soc = propval.intval;
+		ret = power_supply_get_property(bms, POWER_SUPPLY_PROP_BQ_TRUE_FCC, &propval);
+		if (ret == 0)
+			fcc_soc = propval.intval;
+		power_supply_put(bms);
+	}
 	/*
 	 * If CV is set to lower value by JEITA,
 	 * Reset CV to normal value if temperture is in normal zone
@@ -1363,7 +1352,7 @@ static int mtk_switch_chr_full(struct charger_manager *info)
 	swchg_select_cv(info);
 	info->polling_interval = CHARGING_FULL_INTERVAL;
 	charger_dev_is_charging_done(info->chg1_dev, &chg_done);
-	raw_soc = (rm_soc * 10000) / fcc_soc;
+	raw_soc = (fcc_soc > 0) ? ((rm_soc * 10000) / fcc_soc) : 10000;
 	chr_err("[%s] chg_done : %d , raw_soc : %d",__func__, chg_done, raw_soc);
 	if (!chg_done || (raw_soc < CDP_RECHARGE_RAW_SOC && info->chr_type == CHARGING_HOST)
 					||  (raw_soc < SDP_RECHARGE_RAW_SOC && info->chr_type == STANDARD_HOST)) {
