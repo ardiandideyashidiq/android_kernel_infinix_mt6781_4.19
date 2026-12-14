@@ -1736,7 +1736,7 @@
 					phandle = <0x65>;
 				};
 
-				ldo_vbif28 {
+				mt_pmic_vbif28_ldo_reg: ldo_vbif28 {
 					regulator-name = "vbif28";
 					regulator-min-microvolt = <0x2ab980>;
 					regulator-max-microvolt = <0x2ab980>;
@@ -2359,6 +2359,7 @@
 		bootmode = <0x91>;
 		gauge_name = "gauge";
 		alias_name = "MT6358";
+		vbif28-supply = <&mt_pmic_vbif28_ldo_reg>;
 	};
 
 	battery {
@@ -4934,7 +4935,7 @@
 		non_std_ac_charger_current = <0x7a120>;
 		charging_host_charger_current = <0x16e360>;
 		apple_1_0a_charger_current = <0x9eb10>;
-		apple_2_1a_charger_current = "\0\f5";
+		apple_2_1a_charger_current = <0xc3500>;
 		ta_ac_charger_current = <0x2dc6c0>;
 		jeita_temp_above_t4_cv = <0x40b280>;
 		jeita_temp_t3_to_t4_cv = <0x40b280>;
