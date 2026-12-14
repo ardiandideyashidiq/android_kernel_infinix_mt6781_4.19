@@ -912,7 +912,8 @@ static int mtk_switch_chr_cc(struct charger_manager *info)
 	charger_dev_is_charging_done(info->chg1_dev, &chg_done);
 	if (info->pe5.online)
 		chg_done = false;
-	if (!chg_done) {
+	if (!chg_done && lynx_is_full_bypass_enabled() &&
+	    info->chr_type != STANDARD_HOST) {
 		static int full_sat_cnt;
 		static int sat_miss_cnt;
 		static unsigned long sat_99_start_jiffies;
@@ -978,7 +979,8 @@ static int mtk_switch_chr_cc(struct charger_manager *info)
 
 	if (chg_done) {
 		swchgalg->state = CHR_BATFULL;
-		if (lynx_is_full_bypass_enabled() && !lynx_is_manual_bypass_active()) {
+		if (lynx_is_full_bypass_enabled() && !lynx_is_manual_bypass_active() &&
+	    info->chr_type != STANDARD_HOST) {
 			lynx_bypass_set_full_latch(true);
 			mtk_switch_enter_hw_bypass(info);
 			info->polling_interval = CHARGING_FULL_INTERVAL;
@@ -1049,7 +1051,8 @@ int mtk_switch_chr_full(struct charger_manager *info)
 	if (lynx_is_full_bypass_active()) {
 		int uisoc = battery_get_uisoc();
 		int vbat_mv = battery_get_bat_voltage();
-		if (uisoc >= 98 || (uisoc >= 90 && vbat_mv >= 4350)) {
+		if (info->chr_type != STANDARD_HOST &&
+		    uisoc >= 100 && vbat_mv >= 4380) {
 			mtk_switch_enter_hw_bypass(info);
 			return 0;
 		}

@@ -706,6 +706,7 @@ static int battery_get_property(struct power_supply *psy,
 				    mt_get_charger_type() != CHARGER_UNKNOWN) {
 					if (data->BAT_STATUS == POWER_SUPPLY_STATUS_FULL ||
 					    lynx_is_full_bypass_active()) {
+						WRITE_ONCE(g_ui_100_latched, true);
 						WRITE_ONCE(g_ui_99_hold_unplugged, false);
 					} else {
 						int sat_vbat = battery_get_bat_voltage();
@@ -724,10 +725,6 @@ static int battery_get_property(struct power_supply *psy,
 								WRITE_ONCE(g_ui_99_hold_unplugged, true);
 								val->intval = 99;
 							}
-						} else if (sat_vbat < 4435 || sat_ibat_ma > 380) {
-							WRITE_ONCE(g_ui_100_latched, false);
-							WRITE_ONCE(g_ui_99_hold_unplugged, true);
-							val->intval = 99;
 						} else {
 							WRITE_ONCE(g_ui_99_hold_unplugged, false);
 						}
@@ -4460,6 +4457,7 @@ static int battery_callback(
 	switch (event) {
 	case CHARGER_NOTIFY_EOC:
 		{
+			WRITE_ONCE(g_ui_100_latched, true);
 			WRITE_ONCE(g_ui_99_hold_unplugged, false);
 			notify_fg_chr_full();
 			if (lynx_is_full_bypass_active()) {

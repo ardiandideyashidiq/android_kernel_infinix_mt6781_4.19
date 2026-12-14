@@ -27,7 +27,7 @@
 bool g_lynx_bypass_active = false;
 EXPORT_SYMBOL(g_lynx_bypass_active);
 
-bool g_lynx_full_bypass_enabled = true;
+bool g_lynx_full_bypass_enabled = false;
 EXPORT_SYMBOL(g_lynx_full_bypass_enabled);
 
 bool g_lynx_full_bypass_latched = false;
