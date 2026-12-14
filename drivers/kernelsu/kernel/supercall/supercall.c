@@ -196,6 +196,12 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd,
 #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
 				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_OPEN_REDIRECT\n");
 #endif
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_SUS_MAP\n");
+#endif
+#ifdef CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
+				pos += scnprintf(info->enabled_features + pos, sizeof(info->enabled_features) - pos, "CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\n");
+#endif
 				info->err = 0;
 				if (copy_to_user(uarg, info, sizeof(*info)))
 					pr_err("susfs: CMD_SUSFS_SHOW_ENABLED_FEATURES copy_to_user failed\n");
@@ -219,23 +225,20 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd,
 		}
 #endif
 #ifdef CONFIG_KSU_SUSFS_SUS_PATH
-		if (cmd == CMD_SUSFS_ADD_SUS_PATH) {
+		if (cmd == CMD_SUSFS_ADD_SUS_PATH || cmd == CMD_SUSFS_ADD_SUS_PATH_LOOP) {
 			struct {
-				unsigned long target_ino;
 				char target_pathname[SUSFS_MAX_LEN_PATHNAME];
-				unsigned int i_uid;
+				int err;
+			} info;
+			struct {
+				char target_pathname[SUSFS_MAX_LEN_PATHNAME];
 				int err;
 			} __user *v2_path = uarg;
-			err = susfs_add_sus_path(uarg);
-			put_user(err, &v2_path->err);
-			return 0;
-		}
-		if (cmd == 0x55553 /* CMD_SUSFS_ADD_SUS_PATH_LOOP */) {
-			struct {
-				char target_pathname[SUSFS_MAX_LEN_PATHNAME];
-				int err;
-			} __user *v2_loop = uarg;
-			put_user(0, &v2_loop->err);
+			if (!copy_from_user(&info, uarg, sizeof(info))) {
+				info.target_pathname[SUSFS_MAX_LEN_PATHNAME - 1] = '\0';
+				err = susfs_add_sus_path_v2(info.target_pathname);
+				put_user(err, &v2_path->err);
+			}
 			return 0;
 		}
 #endif
@@ -311,13 +314,42 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd,
 #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
 		if (cmd == CMD_SUSFS_ADD_OPEN_REDIRECT) {
 			struct {
-				unsigned long target_ino;
 				char target_pathname[SUSFS_MAX_LEN_PATHNAME];
 				char redirected_pathname[SUSFS_MAX_LEN_PATHNAME];
+				int uid_scheme;
+				int err;
+			} info;
+			struct {
+				char target_pathname[SUSFS_MAX_LEN_PATHNAME];
+				char redirected_pathname[SUSFS_MAX_LEN_PATHNAME];
+				int uid_scheme;
 				int err;
 			} __user *v2_redir = uarg;
-			err = susfs_add_open_redirect(uarg);
-			put_user(err, &v2_redir->err);
+			if (!copy_from_user(&info, uarg, sizeof(info))) {
+				info.target_pathname[SUSFS_MAX_LEN_PATHNAME - 1] = '\0';
+				info.redirected_pathname[SUSFS_MAX_LEN_PATHNAME - 1] = '\0';
+				err = susfs_add_open_redirect_v2(info.target_pathname, info.redirected_pathname);
+				put_user(err, &v2_redir->err);
+			}
+			return 0;
+		}
+#endif
+		if (cmd == CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING) {
+			struct {
+				bool enabled;
+				int err;
+			} info;
+			if (!copy_from_user(&info, uarg, sizeof(info))) {
+				susfs_set_avc_log_spoofing(info.enabled);
+				info.err = 0;
+				if (copy_to_user(uarg, &info, sizeof(info)))
+					pr_err("susfs: CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING copy_to_user failed\n");
+			}
+			return 0;
+		}
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+		if (cmd == CMD_SUSFS_ADD_SUS_MAP) {
+			err = susfs_add_sus_map(uarg);
 			return 0;
 		}
 #endif

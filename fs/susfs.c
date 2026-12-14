@@ -126,6 +126,67 @@ int susfs_add_sus_path(struct st_susfs_sus_path* __user user_info) {
 	return 0;
 }
 
+int susfs_add_sus_path_v2(const char *target_pathname) {
+	struct st_susfs_sus_path_hlist *new_entry, *tmp_entry;
+	struct hlist_node *tmp_node;
+	struct path p;
+	struct inode *inode = NULL;
+	unsigned long target_ino;
+	int bkt, err;
+	bool update_hlist = false;
+
+	if (!target_pathname || !target_pathname[0])
+		return -EINVAL;
+
+	err = kern_path(target_pathname, LOOKUP_FOLLOW, &p);
+	if (err) {
+		SUSFS_LOGE("Failed opening file '%s'\n", target_pathname);
+		return err;
+	}
+
+	inode = d_inode(p.dentry);
+	if (!inode) {
+		path_put(&p);
+		return -ENOENT;
+	}
+
+	target_ino = inode->i_ino;
+	if (!(inode->i_state & INODE_STATE_SUS_PATH)) {
+		spin_lock(&inode->i_lock);
+		inode->i_state |= INODE_STATE_SUS_PATH;
+		spin_unlock(&inode->i_lock);
+	}
+	path_put(&p);
+
+	spin_lock(&susfs_spin_lock);
+	hash_for_each_safe(SUS_PATH_HLIST, bkt, tmp_node, tmp_entry, node) {
+		if (!strcmp(tmp_entry->target_pathname, target_pathname)) {
+			hash_del(&tmp_entry->node);
+			kfree(tmp_entry);
+			update_hlist = true;
+			break;
+		}
+	}
+	spin_unlock(&susfs_spin_lock);
+
+	new_entry = kzalloc(sizeof(struct st_susfs_sus_path_hlist), GFP_KERNEL);
+	if (!new_entry) {
+		SUSFS_LOGE("no enough memory\n");
+		return -ENOMEM;
+	}
+
+	new_entry->target_ino = target_ino;
+	strscpy(new_entry->target_pathname, target_pathname, SUSFS_MAX_LEN_PATHNAME);
+
+	spin_lock(&susfs_spin_lock);
+	hash_add(SUS_PATH_HLIST, &new_entry->node, target_ino);
+	SUSFS_LOGI("target_ino: '%lu', target_pathname: '%s' is successfully %s to SUS_PATH_HLIST\n",
+		   new_entry->target_ino, new_entry->target_pathname,
+		   update_hlist ? "updated" : "added");
+	spin_unlock(&susfs_spin_lock);
+	return 0;
+}
+
 int susfs_sus_ino_for_filldir64(unsigned long ino) {
 	struct st_susfs_sus_path_hlist *entry;
 
@@ -768,6 +829,9 @@ static int susfs_update_open_redirect_inode(struct st_susfs_open_redirect_hlist 
 		goto out_path_put_target;
 	}
 
+	if (!new_entry->target_ino)
+		new_entry->target_ino = inode_target->i_ino;
+
 	spin_lock(&inode_target->i_lock);
 	inode_target->i_state |= INODE_STATE_OPEN_REDIRECT;
 	spin_unlock(&inode_target->i_lock);
@@ -824,6 +888,48 @@ int susfs_add_open_redirect(struct st_susfs_open_redirect* __user user_info) {
 		SUSFS_LOGI("target_ino: '%lu', target_pathname: '%s' redirected_pathname: '%s', is successfully added to OPEN_REDIRECT_HLIST\n",
 				new_entry->target_ino, new_entry->target_pathname, new_entry->redirected_pathname);
 	}
+	spin_unlock(&susfs_spin_lock);
+	return 0;
+}
+
+int susfs_add_open_redirect_v2(const char *target_pathname, const char *redirected_pathname) {
+	struct st_susfs_open_redirect_hlist *new_entry, *tmp_entry;
+	struct hlist_node *tmp_node;
+	int bkt, err;
+	bool update_hlist = false;
+
+	if (!target_pathname || !target_pathname[0] || !redirected_pathname || !redirected_pathname[0])
+		return -EINVAL;
+
+	spin_lock(&susfs_spin_lock);
+	hash_for_each_safe(OPEN_REDIRECT_HLIST, bkt, tmp_node, tmp_entry, node) {
+		if (!strcmp(tmp_entry->target_pathname, target_pathname)) {
+			hash_del(&tmp_entry->node);
+			kfree(tmp_entry);
+			update_hlist = true;
+			break;
+		}
+	}
+	spin_unlock(&susfs_spin_lock);
+
+	new_entry = kzalloc(sizeof(struct st_susfs_open_redirect_hlist), GFP_KERNEL);
+	if (!new_entry)
+		return -ENOMEM;
+
+	strscpy(new_entry->target_pathname, target_pathname, SUSFS_MAX_LEN_PATHNAME);
+	strscpy(new_entry->redirected_pathname, redirected_pathname, SUSFS_MAX_LEN_PATHNAME);
+	err = susfs_update_open_redirect_inode(new_entry);
+	if (err) {
+		SUSFS_LOGE("failed adding path '%s' to OPEN_REDIRECT_HLIST\n", new_entry->target_pathname);
+		kfree(new_entry);
+		return err;
+	}
+
+	spin_lock(&susfs_spin_lock);
+	hash_add(OPEN_REDIRECT_HLIST, &new_entry->node, new_entry->target_ino);
+	SUSFS_LOGI("target_ino: '%lu', target_pathname: '%s', redirected_pathname: '%s' is %s\n",
+		   new_entry->target_ino, new_entry->target_pathname, new_entry->redirected_pathname,
+		   update_hlist ? "updated" : "added");
 	spin_unlock(&susfs_spin_lock);
 	return 0;
 }
@@ -902,6 +1008,13 @@ out:
 #endif // #ifdef CONFIG_KSU_SUSFS_SUS_SU
 
 /* susfs_init */
+extern bool susfs_is_avc_log_spoofing_enabled;
+
+void susfs_set_avc_log_spoofing(bool enabled) {
+	WRITE_ONCE(susfs_is_avc_log_spoofing_enabled, enabled);
+	SUSFS_LOGI("susfs_is_avc_log_spoofing_enabled: %d\n", enabled);
+}
+
 void susfs_init(void) {
 	spin_lock_init(&susfs_spin_lock);
 #ifdef CONFIG_KSU_SUSFS_SPOOF_UNAME

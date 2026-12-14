@@ -128,6 +128,7 @@ struct st_sus_su {
 /* sus_path */
 #ifdef CONFIG_KSU_SUSFS_SUS_PATH
 int susfs_add_sus_path(struct st_susfs_sus_path* __user user_info);
+int susfs_add_sus_path_v2(const char *target_pathname);
 int susfs_sus_ino_for_filldir64(unsigned long ino);
 #endif
 /* sus_mount */
@@ -173,6 +174,7 @@ int susfs_spoof_cmdline_or_bootconfig(struct seq_file *m);
 /* open_redirect */
 #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
 int susfs_add_open_redirect(struct st_susfs_open_redirect* __user user_info);
+int susfs_add_open_redirect_v2(const char *target_pathname, const char *redirected_pathname);
 struct filename* susfs_get_redirected_path(unsigned long ino);
 #endif
 /* sus_su */
@@ -182,6 +184,7 @@ int susfs_sus_su(struct st_sus_su* __user user_info);
 #endif
 /* susfs_init */
 void susfs_init(void);
+void susfs_set_avc_log_spoofing(bool enabled);
 
 #endif
 
