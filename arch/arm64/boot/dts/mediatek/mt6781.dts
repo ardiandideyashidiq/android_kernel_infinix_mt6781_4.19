@@ -746,7 +746,7 @@
 	};
 
 	cache_parity {
-		compatible = "mediatek,cache_parity";
+		compatible = "mediatek,mt6785-cache-parity";
 		version = <0x01>;
 		reg = <0x00 0xc530000 0x00 0x10000>;
 		err_level = <0x01>;
@@ -1636,6 +1636,7 @@
 					regulator-min-microvolt = <0x1b7740>;
 					regulator-max-microvolt = <0x1b7740>;
 					regulator-enable-ramp-delay = <0xa8c>;
+					regulator-always-on;
 					phandle = <0xb0>;
 				};
 
@@ -1774,6 +1775,7 @@
 					regulator-min-microvolt = <0x124f80>;
 					regulator-max-microvolt = <0x124f80>;
 					regulator-enable-ramp-delay = <0x10e>;
+					regulator-always-on;
 					phandle = <0xbc>;
 				};
 
@@ -1889,15 +1891,6 @@
 		reg = <0x00 0x10010000 0x00 0x1000>;
 		interrupts = <0x00 0x49 0x01>;
 		phandle = <0x1c>;
-	};
-
-	utos {
-		compatible = "microtrust,utos";
-		interrupts = <0x00 0x58 0x01 0x00 0x59 0x01>;
-	};
-
-	utos_tester {
-		compatible = "microtrust,tester-v1";
 	};
 
 	amms_control {
@@ -3065,7 +3058,6 @@
 		phandle = <0xf2>;
 
 		mediatek,speaker-codec {
-			sound-dai = <0x59>;
 		};
 	};
 
@@ -4863,7 +4855,7 @@
 	};
 
 	mrdump_ext_rst {
-		compatible = "mediatek, mrdump_ext_rst-eint";
+		compatible = "mediatek, mrdump_disable";
 		mode = "IRQ";
 		status = "okay";
 		phandle = <0x127>;
