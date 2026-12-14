@@ -1275,6 +1275,9 @@ error:
 		unregister_chrdev_region(dev2, GPS2_devs);
 #endif
 	}
+#ifdef CONFIG_GPS_CTRL_LNA_SUPPORT
+	gps_lna_linux_plat_drv_unregister();
+#endif
 
 	return -1;
 }
