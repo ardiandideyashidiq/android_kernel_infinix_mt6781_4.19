@@ -127,7 +127,7 @@ int hw_charging_get_charger_type(void)
  ******************************************************************************/
 void mtk_pmic_enable_chr_type_det(bool en)
 {
-	if (!mt_usb_is_device() && !pmic_get_register_value(PMIC_RGS_CHRDET)) {
+	if (!mt_usb_is_device()) {
 		g_chr_type = CHARGER_UNKNOWN;
 		pr_info("charger type: UNKNOWN, Now is usb host mode. Skip detection\n");
 		return;
@@ -156,7 +156,7 @@ void mtk_pmic_enable_chr_type_det(bool en)
 
 void do_charger_detect(void)
 {
-	if (!mt_usb_is_device() && !pmic_get_register_value(PMIC_RGS_CHRDET)) {
+	if (!mt_usb_is_device()) {
 		g_chr_type = CHARGER_UNKNOWN;
 		pr_debug("charger type: UNKNOWN, Now is usb host mode. Skip detection!!!\n");
 		return;
