@@ -5286,7 +5286,13 @@
 		};
 	};
 
+	camera_af_hw_node {
+		compatible = "mediatek,camera_af_lens";
+		phandle = <0x21a>;
+	};
+
 	__symbols__ {
+		camera_af_hw_node = "/camera_af_hw_node";
 		chosen = "/chosen";
 		cpu0 = "/cpus/cpu@000";
 		cpu1 = "/cpus/cpu@001";
@@ -5417,6 +5423,7 @@
 		mt_pmic_vsram_proc12_ldo_reg = "/pwrap@1000d000/mt6358-pmic/mt6358regulator/ldo_vsram_proc12";
 		mt_pmic_vemc_ldo_reg = "/pwrap@1000d000/mt6358-pmic/mt6358regulator/ldo_vemc";
 		mt_pmic_vtp_ldo_reg = "/pwrap@1000d000/mt6358-pmic/mt6358regulator/ldo_vio28";
+		mt_pmic_vio28_ldo_reg = "/pwrap@1000d000/mt6358-pmic/mt6358regulator/ldo_vio28";
 		mt_pmic_va12_ldo_reg = "/pwrap@1000d000/mt6358-pmic/mt6358regulator/ldo_va12";
 		mt_pmic_vrf18_ldo_reg = "/pwrap@1000d000/mt6358-pmic/mt6358regulator/ldo_vrf18";
 		mt_pmic_vcn33_bt_ldo_reg = "/pwrap@1000d000/mt6358-pmic/mt6358regulator/ldo_vcn33_bt";
