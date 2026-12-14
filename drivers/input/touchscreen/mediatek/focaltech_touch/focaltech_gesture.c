@@ -488,6 +488,13 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
 					 KEY_GESTURE_F13, 0);
 			input_sync(gesture_input_dev ? gesture_input_dev : input_dev);
 
+			if (code == 0xcc && gesture_input_dev) {
+				input_report_key(gesture_input_dev, KEY_WAKEUP, 1);
+				input_sync(gesture_input_dev);
+				input_report_key(gesture_input_dev, KEY_WAKEUP, 0);
+				input_sync(gesture_input_dev);
+			}
+
 			FTS_INFO("[GESTURE]gesture report KEY_F13 (0x%02x) done!",
 				 code);
 			return;
@@ -680,6 +687,7 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
 		gesture_input_dev->name = "fts_gesture";
 		gesture_input_dev->id.bustype = BUS_I2C;
 		input_set_capability(gesture_input_dev, EV_KEY, KEY_GESTURE_F13);
+		input_set_capability(gesture_input_dev, EV_KEY, KEY_WAKEUP);
 		if (input_register_device(gesture_input_dev)) {
 			FTS_ERROR("Failed to register gesture_input_dev");
 			input_free_device(gesture_input_dev);
