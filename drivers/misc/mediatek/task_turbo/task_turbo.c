@@ -280,11 +280,14 @@ static inline int get_st_group_id(struct task_struct *task)
 #if IS_ENABLED(CONFIG_SCHED_TUNE)
 	const int subsys_id = schedtune_cgrp_id;
 	struct cgroup *grp;
+	int id = 0;
 
 	rcu_read_lock();
 	grp = task_cgroup(task, subsys_id);
+	if (grp)
+		id = grp->self.id;
 	rcu_read_unlock();
-	return grp->id;
+	return id;
 #else
 	return 0;
 #endif
