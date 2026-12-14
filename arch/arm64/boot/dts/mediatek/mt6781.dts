@@ -1376,7 +1376,6 @@
 		phandle = <0xa1>;
 
 		reboot-mode {
-			status = "disabled";
 			compatible = "syscon-reboot-mode";
 			offset = <0x24>;
 			mask = <0x0f>;
@@ -1761,6 +1760,7 @@
 				};
 
 				ldo_vio28 {
+					compatible = "regulator-fixed";
 					regulator-name = "vio28";
 					regulator-min-microvolt = <0x2ab980>;
 					regulator-max-microvolt = <0x2ab980>;
@@ -1955,6 +1955,8 @@
 		compatible = "mediatek,mddriver";
 		mediatek,mdhif_type = <0x06>;
 		mediatek,md_id = <0x00>;
+		mediatek,ap_plat_info = <0x1a7d>;
+		mediatek,md_generation = <0x1897>;
 		mediatek,cldma_capability = <0x06>;
 		reg = <0x00 0x10209000 0x00 0x1000 0x00 0x1020a000 0x00 0x1000>;
 		interrupts = <0x00 0x4b 0x01 0x00 0xa4 0x04 0x00 0xa5 0x04>;
@@ -2670,7 +2672,7 @@
 		phandle = <0xdc>;
 
 		rt5133@18 {
-			status = "disabled";
+			status = "ok";
 			compatible = "richtek,rt5133";
 			reg = <0x18>;
 			wakeup-source;
@@ -4957,11 +4959,11 @@
 		max_dmivr_charger_current = <0x155cc0>;
 		usb_charger_current_suspend = <0x00>;
 		usb_charger_current_unconfigured = <0x11170>;
-		usb_charger_current_configured = <0xdbba0>;
-		usb_charger_current = <0xdbba0>;
+		usb_charger_current_configured = <0x7a120>;
+		usb_charger_current = <0x7a120>;
 		ac_charger_current = <0x2191c0>;
-		ac_charger_input_current = <0x30d400>;
-		non_std_ac_charger_current = <0x7a120>;
+		ac_charger_input_current = <0x1e8480>;
+		non_std_ac_charger_current = <0x124f80>;
 		charging_host_charger_current = <0x16e360>;
 		apple_1_0a_charger_current = <0x9eb10>;
 		apple_2_1a_charger_current = <0xc3500>;
@@ -4972,31 +4974,31 @@
 		jeita_temp_t1_to_t2_cv = <0x43e6d0>;
 		jeita_temp_t0_to_t1_cv = <0x43e6d0>;
 		jeita_temp_below_t0_cv = <0x43e6d0>;
-		temp_t4_thres = <0x32>;
-		temp_t4_thres_minus_x_degree = <0x2f>;
+		temp_t4_thres = <0x37>;
+		temp_t4_thres_minus_x_degree = <0x33>;
 		temp_t3_thres = <0x2d>;
-		temp_t3_thres_minus_x_degree = <0x27>;
-		temp_t2_thres = <0x0a>;
+		temp_t3_thres_minus_x_degree = <0x2c>;
+		temp_t2_thres = <0x0f>;
 		temp_t2_thres_plus_x_degree = <0x10>;
-		temp_t1_thres = <0x00>;
-		temp_t1_thres_plus_x_degree = <0x06>;
-		temp_t0_thres = <0x00>;
-		temp_t0_thres_plus_x_degree = <0x00>;
-		temp_neg_10_thres = <0x00>;
+		temp_t1_thres = <0x01>;
+		temp_t1_thres_plus_x_degree = <0x01>;
+		temp_t0_thres = <0x01>;
+		temp_t0_thres_plus_x_degree = <0x01>;
+		temp_neg_10_thres = <0x02>;
 		enable_min_charge_temp;
 		min_charge_temp = <0x00>;
-		min_charge_temp_plus_x_degree = <0x06>;
-		max_charge_temp = <0x32>;
-		max_charge_temp_minus_x_degree = <0x2f>;
+		min_charge_temp_plus_x_degree = <0x01>;
+		max_charge_temp = <0x35>;
+		max_charge_temp_minus_x_degree = <0x34>;
 		ta_12v_support;
 		ta_9v_support;
 		pe_ichg_level_threshold = <0xf4240>;
 		ta_ac_12v_input_current = <0x30d400>;
-		ta_ac_9v_input_current = <0x30d400>;
-		ta_ac_7v_input_current = <0x30d400>;
+		ta_ac_9v_input_current = <0x200b20>;
+		ta_ac_7v_input_current = <0x1e8480>;
 		pe20_ichg_level_threshold = <0xf4240>;
 		ta_start_battery_soc = <0x00>;
-		ta_stop_battery_soc = <0x55>;
+		ta_stop_battery_soc = <0x5a>;
 		high_temp_to_leave_pe40 = <0x2e>;
 		high_temp_to_enter_pe40 = <0x27>;
 		low_temp_to_leave_pe40 = <0x0a>;

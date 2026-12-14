@@ -242,15 +242,14 @@
 			mivr = <4400000>;
 			aicr = <500000>;
 			cv = <4450000>;
-			ichg = <2000000>;
-			ieoc = <150000>;
+			ichg = <1500000>;
+			ieoc = <200000>;
 			safe_tmr = <10>;
 			wdt = <40>;
 			mivr_track = <0>;
 			en_safe_tmr;
 			en_te;
-			en_jeita;
-			ceb_invert;
+			en_qon_rst;
 		};
 	};
 
@@ -271,23 +270,16 @@
 			ibatucp_alm = <1000000>;
 			vbusovp = <11000000>;
 			vbusovp_alm = <10500000>;
-			ibusocp = <3600000>;
-			ibusocp_alm = <3500000>;
-			tbat_alm = <70>;
-			tdie_alm = <115>;
-			tsbus_flt = <2500>;
-			tsbat_flt = <2500>;
-			vac_ovp = <14000000>;
-			sense_r_mohm = <5>;
-			ibat_reg = <6000000>;
-			vbat_reg = <4450000>;
-			vdrop_min = <200>;
-			vdrop_deglitch = <500>;
-			ss_timeout = <1>;
-			wd_timeout = <0>;
-			ibus_low_dg = <1000>;
-			en_vbat_reg;
-			en_ibat_reg;
+			ibusocp = <4250000>;
+			ibusocp_alm = <4000000>;
+			vacovp = <11000000>;
+			wdt = <30000000>;
+			ibat_rsense = <1>;
+			ibatocp_alm_dis;
+			ibatucp_alm_dis;
+			ibusocp_alm_dis;
+			tsbusotp_dis;
+			tsbusadc_dis;
 		};
 	};
 };
@@ -1288,4 +1280,28 @@
 	headset-three-key-threshold-CDD = <0x00 0x79 0xc0 0x258>;
 	headset-four-key-threshold = <0x00 0x3a 0x79 0xc0 0x190>;
 	status = "okay";
+};
+
+&i2c1 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clock-frequency = <400000>;
+	mediatek,use-open-drain;
+};
+
+&i2c8 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clock-frequency = <400000>;
+	mediatek,use-open-drain;
+};
+
+&gpio_usage_mapping {
+	GPIO_SIM1_HOT_PLUG = <&pio 27 0>;
+	GPIO_SIM1_SCLK = <&pio 91 0>;
+	GPIO_SIM1_SRST = <&pio 92 0>;
+	GPIO_SIM1_SIO = <&pio 93 0>;
+	GPIO_SIM2_SCLK = <&pio 94 0>;
+	GPIO_SIM2_SRST = <&pio 95 0>;
+	GPIO_SIM2_SIO = <&pio 96 0>;
 };
