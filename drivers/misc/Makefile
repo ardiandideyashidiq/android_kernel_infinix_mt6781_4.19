@@ -63,3 +63,4 @@ obj-y				+= mediatek/
 obj-$(CONFIG_SIMTRAY_STATUS) += simtray.o
 obj-y                       += hardware_info.o
 
+obj-$(CONFIG_NTSYNC)		+= ntsync.o
