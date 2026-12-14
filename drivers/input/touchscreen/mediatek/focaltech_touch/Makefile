@@ -22,3 +22,4 @@ obj-$(CONFIG_TOUCHSCREEN_FTS)   +=  focaltech_test/
 
 obj-$(CONFIG_TOUCHSCREEN_FTS)   +=  focaltech_i2c.o
 obj-$(CONFIG_TOUCHSCREEN_FTS)	+=  focaltech_flash.o
+obj-$(CONFIG_TOUCHSCREEN_FTS)	+=  focaltech_flash/focaltech_upgrade_ft5452.o
