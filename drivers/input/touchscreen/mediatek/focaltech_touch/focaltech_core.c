@@ -1493,9 +1493,7 @@ static void tpd_resume(struct device *dev)
 	fts_esdcheck_resume();
 #endif
 
-	if (ts_data->gesture_mode)
-		fts_gesture_resume(ts_data);
-	else
+	if (fts_gesture_resume(ts_data) < 0)
 		fts_irq_enable();
 
 
