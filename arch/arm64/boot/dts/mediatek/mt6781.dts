@@ -4347,7 +4347,7 @@
 		phandle = <0x86>;
 	};
 
-	venc@17000000 {
+	vcodec_enc@17020000 {
 		compatible = "mediatek,mt6781-vcodec-enc";
 		reg = <0x00 0x17020000 0x00 0x2000>;
 		iommus = <0x6c 0xe4>;

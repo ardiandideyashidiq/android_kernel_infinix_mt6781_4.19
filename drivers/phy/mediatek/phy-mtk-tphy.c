@@ -942,9 +942,13 @@ static int u2_phy_procfs_exit(struct mtk_phy_instance *instance)
 
 static int mtk_phy_procfs_init(struct mtk_tphy *tphy)
 {
+	extern bool mtk_usb_proc_created;
 	struct proc_dir_entry *root = NULL;
 
-	proc_mkdir("mtk_usb", NULL);
+	if (!mtk_usb_proc_created) {
+		proc_mkdir("mtk_usb", NULL);
+		mtk_usb_proc_created = true;
+	}
 
 	root = proc_mkdir("mtk_usb/usb-phy0", NULL);
 	if (!root) {
