@@ -1775,7 +1775,11 @@ static int rt9759_check_devinfo(struct i2c_client *client, u8 *chip_rev,
 	ret = i2c_smbus_read_byte_data(client, RT9759_REG_DEVINFO);
 	if (ret < 0)
 		return ret;
-	if ((ret & RT9759_DEVID_MASK) != RT9759_DEVID)
+	dev_info(&client->dev, "%s devinfo=0x%02X\n", __func__, ret);
+	if (ret != 0x51 &&
+	    (ret & RT9759_DEVID_MASK) != RT9759_DEVID &&
+	    (ret & RT9759_DEVID_MASK) != 0x06 &&
+	    (ret & RT9759_DEVID_MASK) != 0x08)
 		return -ENODEV;
 	*chip_rev = (ret & RT9759_DEVREV_MASK) >> RT9759_DEVREV_SHFT;
 
