@@ -4591,6 +4591,7 @@ static const struct snd_soc_dapm_widget mt6358_dapm_widgets[] = {
 	SND_SOC_DAPM_INPUT("AIN2"),
 
 	SND_SOC_DAPM_INPUT("AIN0_DMIC"),
+	SND_SOC_DAPM_INPUT("AIN2_DMIC"),
 	SND_SOC_DAPM_INPUT("AIN3_DMIC"),
 
 	/* DC trim : trigger dc trim flow because set the reg when init_reg */
