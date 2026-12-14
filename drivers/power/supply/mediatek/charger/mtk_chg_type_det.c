@@ -299,9 +299,10 @@ static int mt_charger_get_property(struct power_supply *psy,
 			pr_info("%s: Charger Type: CHARGER_UNKNOWN\n", __func__);
 			break;
 		default:
-		    break;
-	}
-    case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX:
+			break;
+		}
+		break;
+	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX:
 		val->intval = get_constant_current_max();
         break;
     case POWER_SUPPLY_PROP_VOLTAGE_MAX:
@@ -689,8 +690,17 @@ static int mt_usb_is_writeable(struct power_supply *psy,
 	return 0;
 }
 
+static enum power_supply_usb_type mt_charger_usb_types[] = {
+	POWER_SUPPLY_USB_TYPE_UNKNOWN,
+	POWER_SUPPLY_USB_TYPE_SDP,
+	POWER_SUPPLY_USB_TYPE_DCP,
+	POWER_SUPPLY_USB_TYPE_CDP,
+};
+
 static enum power_supply_property mt_charger_properties[] = {
 	POWER_SUPPLY_PROP_ONLINE,
+	POWER_SUPPLY_PROP_CHARGE_TYPE,
+	POWER_SUPPLY_PROP_USB_TYPE,
 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX,
 	POWER_SUPPLY_PROP_VOLTAGE_MAX,
 	POWER_SUPPLY_PROP_INPUT_CURRENT_SETTLED,
@@ -1121,6 +1131,8 @@ static int mt_charger_probe(struct platform_device *pdev)
 	mt_chg->chg_desc.type = POWER_SUPPLY_TYPE_UNKNOWN;
 	mt_chg->chg_desc.properties = mt_charger_properties;
 	mt_chg->chg_desc.num_properties = ARRAY_SIZE(mt_charger_properties);
+	mt_chg->chg_desc.usb_types = mt_charger_usb_types;
+	mt_chg->chg_desc.num_usb_types = ARRAY_SIZE(mt_charger_usb_types);
 	mt_chg->chg_desc.set_property = mt_charger_set_property;
 	mt_chg->chg_desc.get_property = mt_charger_get_property;
 	mt_chg->chg_cfg.drv_data = mt_chg;
