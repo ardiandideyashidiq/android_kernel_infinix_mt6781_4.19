@@ -79,7 +79,7 @@ extern int get_mtbf_current(void);
 #define CHG_BAT_TEMP_MAX      		 480
 #define CHG_BAT_TEMP_DISCHG          600
 
-#define CHG_NORMAL_TERM_CUR     256000
+#define CHG_NORMAL_TERM_CUR     150000
 #define CHG_FFS_TERM1_CUR      	896000
 #define CHG_FFS_TERM2_CUR      	960000
 #define CHG_FFS_TERM3_CUR      	1024000
