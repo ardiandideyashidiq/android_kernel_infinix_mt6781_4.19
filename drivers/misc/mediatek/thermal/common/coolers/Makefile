@@ -117,7 +117,11 @@ endif
 
 ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6785"))
 ifeq ($(CONFIG_MTK_THERMAL_PA_VIA_ATCMD),y)
+ifeq ($(CONFIG_MACH_MT6781),y)
+    obj-$(CONFIG_THERMAL) += mtk_cooler_mutt_gen97.o
+else
     obj-$(CONFIG_THERMAL) += mtk_cooler_mutt.o
+endif
 endif
 
 ccflags-y  += -I$(srctree)/drivers/gpu/mediatek/mt-plat/
