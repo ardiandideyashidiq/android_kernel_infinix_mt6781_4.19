@@ -1434,25 +1434,27 @@ static void tpd_suspend(struct device *dev)
 	fts_esdcheck_suspend();
 #endif
 
-	if (ts_data->gesture_mode) {
-		fts_gesture_suspend(ts_data);
-	} else {
-		fts_irq_disable();
+	if (ts_data->gesture_mode && fts_gesture_suspend(ts_data) == 0) {
+		fts_release_all_finger();
+		ts_data->suspended = true;
+		FTS_FUNC_EXIT();
+		return;
+	}
 
-		FTS_INFO("make TP enter into sleep mode");
-		ret = fts_write_reg(FTS_REG_POWER_MODE,
-				    FTS_REG_POWER_MODE_SLEEP);
-		if (ret < 0)
-			FTS_ERROR("set TP to sleep mode fail, ret=%d", ret);
+	fts_irq_disable();
 
-		if (!ts_data->ic_info.is_incell) {
+	FTS_INFO("make TP enter into sleep mode");
+	ret = fts_write_reg(FTS_REG_POWER_MODE, FTS_REG_POWER_MODE_SLEEP);
+	if (ret < 0)
+		FTS_ERROR("set TP to sleep mode fail, ret=%d", ret);
+
+	if (!ts_data->ic_info.is_incell) {
 #if FTS_POWER_SOURCE_CUST_EN
-			ret = fts_power_source_suspend(ts_data);
-			if (ret < 0)
-				FTS_ERROR("power enter suspend fail");
+		ret = fts_power_source_suspend(ts_data);
+		if (ret < 0)
+			FTS_ERROR("power enter suspend fail");
 
 #endif
-		}
 	}
 
 	fts_release_all_finger();

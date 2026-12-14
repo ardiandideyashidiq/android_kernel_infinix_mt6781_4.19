@@ -658,9 +658,6 @@ int fts_gesture_resume(struct fts_ts_data *ts_data)
 	}
 
 	fts_gesture_data.active = DISABLE;
-	mutex_lock(&gesture_data_mutex);
-	gesture_data.data[0] = 0;
-	mutex_unlock(&gesture_data_mutex);
 
 	if (disable_irq_wake(ts_data->irq))
 		FTS_DEBUG("disable_irq_wake(irq:%d) fail", ts_data->irq);
