@@ -3219,6 +3219,11 @@
 			clocks = <0x20>;
 			clock-names = "ref";
 			#phy-cells = <0x01>;
+			mediatek,rx-sqth = <0x02>;
+			mediatek,fsrxlvl = <0x01>;
+			nvmem-cells = <&u2_phy_data>;
+			nvmem-cell-names = "intr_cal";
+			nvmem-cell-masks = <0x1f>;
 			status = "okay";
 			phandle = <0x215>;
 		};
@@ -3227,6 +3232,12 @@
 	efusec@11cb0000 {
 		compatible = "mediatek,efusec\0mediatek,devinfo";
 		reg = <0x00 0x11cb0000 0x00 0x10000>;
+		#address-cells = <0x01>;
+		#size-cells = <0x01>;
+
+		u2_phy_data: u2_phy_data@1b0 {
+			reg = <0x1b0 0x04>;
+		};
 	};
 
 	ufs_mphy@11cc0000 {
