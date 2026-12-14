@@ -1,12 +1,9 @@
-/*********************************************************
- *
-
- * aw8622x.h
- *
- ********************************************************/
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Copyright (c) 2020 Awinic Inc.
+ */
 #ifndef _AW8622X_H_
 #define _AW8622X_H_
-
 
 #include <linux/regmap.h>
 #include <linux/timer.h>
@@ -15,12 +12,9 @@
 #include <linux/mutex.h>
 #include <linux/cdev.h>
 #include <linux/version.h>
-#include <linux/pm_wakeup.h>
-#include <linux/pm_wakeirq.h>
 #include <sound/control.h>
 #include <sound/soc.h>
 #include "haptic.h"
-#include <linux/timekeeping.h>
 /*********************************************************
  *
  * Marco
@@ -30,8 +24,8 @@
 #define TIMED_OUTPUT
 #endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 1)
-#define AW_KERNEL_VER_OVER_4_19
+#if LINUX_VERSION_CODE <= KERNEL_VERSION(4, 9, 1)
+#define KERNEL_VERSION_49
 #endif
 
 #ifdef TIMED_OUTPUT
@@ -46,7 +40,7 @@ typedef struct led_classdev cdev_t;
 #define AW8622X_SEQUENCER_SIZE		(8)
 #define AW8622X_SEQUENCER_LOOP_SIZE	(4)
 #define AW8622X_OSC_CALI_MAX_LENGTH	(11000000)
-#define AW8622X_PM_QOS_VALUE_VB		(200)
+#define AW8622X_PM_QOS_VALUE_VB		(400)
 #define AW8622X_VBAT_REFER		(4200)
 #define AW8622X_VBAT_MIN		(3000)
 #define AW8622X_VBAT_MAX		(5500)
@@ -54,7 +48,6 @@ typedef struct led_classdev cdev_t;
 #define AW8622X_I2C_RETRY_DELAY		(2)
 
 
-// static int wf_s_repeat[4] = { 1, 2, 4, 8 };
 
 enum aw8622x_flags {
 	AW8622X_FLAG_NONR = 0,
@@ -73,8 +66,6 @@ enum aw8622x_haptic_work_mode {
 enum aw8622x_haptic_activate_mode {
 	AW8622X_HAPTIC_ACTIVATE_RAM_MODE = 0,
 	AW8622X_HAPTIC_ACTIVATE_CONT_MODE = 1,
-    AW8622X_HAPTIC_ACTIVATE_RTP_MODE = 2,
-	AW8622X_HAPTIC_ACTIVATE_RAM_LOOP_MODE = 3,
 };
 
 enum aw8622x_haptic_cont_vbat_comp_mode {
@@ -121,9 +112,9 @@ enum aw8622x_haptic_cmd {
 };
 
 enum aw8622x_haptic_cali_lra {
-	AW8622X_WRITE_ZERO = 0,
-	AW8622X_F0_CALI = 1,
-	AW8622X_OSC_CALI = 2,
+	WRITE_ZERO = 0,
+	F0_CALI = 1,
+	OSC_CALI = 2,
 };
 
 enum aw8622x_haptic_rtp_mode {
@@ -137,6 +128,30 @@ enum aw8622x_ef_id {
 	AW86224_5_EF_ID = 0x00,
 };
 
+
+enum {
+	MMAP_BUF_DATA_VALID = 0x55,
+	MMAP_BUF_DATA_FINISHED = 0xAA,
+	MMAP_BUF_DATA_INVALID = 0xFF,
+};
+
+
+#define TIKTAP_MMAP_BUF_SIZE		1000
+#define TIKTAP_MMAP_PAGE_ORDER		2
+#define TIKTAP_MMAP_BUF_SUM		16
+
+#pragma pack(4)
+struct mmap_buf_format {
+	uint8_t status;
+	uint8_t bit;
+	int16_t length;
+
+	struct mmap_buf_format *kernel_next;
+	struct mmap_buf_format *user_next;
+	uint8_t reg_addr;
+	int8_t data[TIKTAP_MMAP_BUF_SIZE];
+};/* 1024 byte */
+#pragma pack()
 
 
 /*********************************************************
@@ -168,9 +183,18 @@ enum aw8622x_ef_id {
  trig2*  1     0     0       1       0      2     0   0
  trig3*  1     0     0       1       0      2     0   0
 */
-
+struct aw862xx_trig {
+	unsigned char trig_level;
+	unsigned char trig_polar;
+	unsigned char pos_enable;
+	unsigned char pos_sequence;
+	unsigned char neg_enable;
+	unsigned char neg_sequence;
+	unsigned char trig_brk;
+};
 
 struct aw8622x_dts_info {
+	//unsigned int lk_f0_cali;
 	unsigned int mode;
 	unsigned int f0_ref;
 	unsigned int f0_cali_percent;
@@ -189,27 +213,14 @@ struct aw8622x_dts_info {
 	unsigned int prctmode[3];
 	unsigned int sine_array[4];
 	unsigned int trig_config[24];
-	unsigned int effect_id_boundary;
-	unsigned int effect_max;
-    unsigned int rtp_time[175];
+	unsigned int duration_time[3];
 	bool is_enabled_powerup_f0_cali;
 	bool is_enabled_auto_bst;
-};
-
-struct aw8622x_trig {
-	unsigned char trig_level;
-	unsigned char trig_polar;
-	unsigned char pos_enable;
-	unsigned char pos_sequence;
-	unsigned char neg_enable;
-	unsigned char neg_sequence;
-	unsigned char trig_brk;
 };
 
 struct aw8622x {
 	struct regmap *regmap;
 	struct i2c_client *i2c;
-
 	/*struct snd_soc_codec *codec; */
 	struct device *dev;
 	struct input_dev *input;
@@ -218,17 +229,28 @@ struct aw8622x {
 	struct hrtimer timer;
 	struct work_struct long_vibrate_work;
 	struct work_struct rtp_work;
-	struct work_struct set_gain_work;
 	struct delayed_work ram_work;
-	struct delayed_work stop_work;
-	struct aw8622x_trig trig[AW8622X_TRIG_NUM];
+	struct aw862xx_trig trig[AW8622X_TRIG_NUM];
 	struct aw8622x_dts_info dts_info;
-	struct fileops fileops;
 	struct ram ram;
-	struct timespec64 start, end;
 	struct aw8622x_container *rtp_container;
-
+#ifdef KERNEL_VERSION_49
+	struct timeval start, end;
+#else
+	ktime_t kstart, kend;
+#endif
 	cdev_t vib_dev;
+
+#ifdef AW_TIKTAP
+	struct work_struct rtp_tiktap;
+	struct work_struct rtp_irq_tiktap;
+	struct aw8622x_container *tiktap_rtp;
+	struct proc_dir_entry *aw_config_proc;
+	bool tiktap_stop_flag;
+
+	struct mmap_buf_format *start_buf;
+	bool vib_stop_flag;
+#endif
 
 	bool haptic_ready;
 
@@ -247,8 +269,10 @@ struct aw8622x {
 	unsigned char play_mode;
 	unsigned char activate_mode;
 	unsigned char ram_state;
+	unsigned char duration_time_size;
+	unsigned char pwm_mode;
 
-	unsigned char wk_lock_flag;
+	char duration_time_flag;
 
 	bool isUsedIntn;
 
@@ -272,6 +296,7 @@ struct aw8622x {
 	unsigned int rtp_cnt;
 	unsigned int rtp_file_num;
 	unsigned int f0;
+	unsigned int raw_f0;
 	unsigned int cont_f0;
 	unsigned int cont_drv1_lvl;
 	unsigned int cont_drv2_lvl;
@@ -291,46 +316,10 @@ struct aw8622x {
 	unsigned int sys_frequency;
 	unsigned int rtp_len;
 	unsigned long int microsecond;
-
-	u16 new_gain;
-	unsigned char level;
 	struct haptic_audio haptic_audio;
-	unsigned int osc_cali_run;
-	unsigned char ram_vbat_comp;
-	atomic_t is_in_rtp_loop;
-	atomic_t exit_in_rtp_loop;
-	wait_queue_head_t wait_q;
-	wait_queue_head_t stop_wait_q;
-	struct workqueue_struct *work_queue;
-	struct work_struct vibrator_work;
 	/* ram monitor */
 #ifdef AW_RAM_STATE_OUTPUT
 	struct delayed_work ram_monitor_work;
-#endif
-#ifdef INPUT_DEV
-	struct platform_device *pdev;
-	struct input_dev *input_dev;
-	struct pwm_device *pwm_dev;
-	struct qti_hap_config config;
-	struct qti_hap_play_info play;
-	struct qti_hap_effect *predefined;
-	struct qti_hap_effect constant;
-	struct regulator *vdd_supply;
-	struct hrtimer stop_timer;
-	struct hrtimer hap_disable_timer;
-	spinlock_t bus_lock;
-	ktime_t last_sc_time;
-	int play_irq;
-	int sc_irq;
-	int effects_count;
-	int sc_det_count;
-	u16 reg_base;
-	bool perm_disable;
-	bool play_irq_en;
-	bool vdd_enabled;
-	int effect_type;
-	int effect_id;
-	int test_val;
 #endif
 };
 
@@ -338,29 +327,15 @@ struct aw8622x_container {
 	int len;
 	unsigned char data[];
 };
-/*********************************************************
- *
- * extern
- *
- ********************************************************/
 extern char aw8622x_check_qualify(struct aw8622x *aw8622x);
 
-extern int aw8622x_parse_dt(struct device *dev, struct aw8622x *aw8622x,
+extern int aw8622x_parse_dt(struct aw8622x *aw8622x, struct device *dev,
 			    struct device_node *np);
 extern void aw8622x_interrupt_setup(struct aw8622x *aw8622x);
 extern int aw8622x_vibrator_init(struct aw8622x *aw8622x);
 extern int aw8622x_haptic_init(struct aw8622x *aw8622x);
 extern int aw8622x_ram_work_init(struct aw8622x *aw8622x);
 extern irqreturn_t aw8622x_irq(int irq, void *data);
+
 extern struct attribute_group aw8622x_vibrator_attribute_group;
-extern void aw8622x_haptics_set_gain(struct input_dev *dev, u16 gain);
-extern int aw8622x_haptics_erase(struct input_dev *dev, int effect_id);
-extern int aw8622x_haptics_playback(struct input_dev *dev, int effect_id,
-			     int val);
-extern int aw8622x_haptics_upload_effect (struct input_dev *dev,
-				   struct ff_effect *effect,
-				   struct ff_effect *old);
-extern void aw8622x_haptics_set_gain_work_routine(struct work_struct *work);
-
-
 #endif
