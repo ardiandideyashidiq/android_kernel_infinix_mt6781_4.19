@@ -52,6 +52,13 @@ static void mtk_usb_extcon_update_role(struct work_struct *work)
 	cur_dr = extcon->c_role;
 	new_dr = role->d_role;
 
+	if (extcon->vbus_on && new_dr != DUAL_PROP_DR_HOST) {
+		dev_info(extcon->dev,
+			"ignore dr(%d) while OTG VBUS is on\n", new_dr);
+		kfree(role);
+		return;
+	}
+
 	dev_info(extcon->dev, "cur_dr(%d) new_dr(%d)\n", cur_dr, new_dr);
 
 	/* none -> device */
@@ -567,6 +574,9 @@ void mt_usb_connect_v1(void)
 	if (g_extcon && g_extcon->c_role == DUAL_PROP_DR_NONE)
 		issue_connection_work(DUAL_PROP_DR_DEVICE);
 #else
+	if (g_extcon && (g_extcon->c_role == DUAL_PROP_DR_HOST ||
+			 g_extcon->vbus_on))
+		return;
 	issue_connection_work(DUAL_PROP_DR_DEVICE);
 #endif
 }
@@ -578,6 +588,9 @@ void mt_usb_disconnect_v1(void)
 #ifdef CONFIG_TCPC_CLASS
 	/* disconnect by tcpc notifier */
 #else
+	if (g_extcon && (g_extcon->c_role == DUAL_PROP_DR_HOST ||
+			 g_extcon->vbus_on))
+		return;
 	issue_connection_work(DUAL_PROP_DR_NONE);
 #endif
 }
