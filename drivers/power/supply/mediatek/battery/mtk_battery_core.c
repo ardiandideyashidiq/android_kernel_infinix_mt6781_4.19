@@ -4444,15 +4444,13 @@ void bmd_ctrl_cmd_from_user(void *nl_data, struct fgd_nl_msg_t *ret_msg)
 				gm.disableGM30, old_uisoc, diff.tv_sec);
 			gm.uisoc_oldtime = now_time;
 
-			battery_main.BAT_CAPACITY =
-				mtk_battery_clamp_ui_soc(gm.ui_soc);
+			battery_main.BAT_CAPACITY = gm.ui_soc;
 			battery_update(&battery_main);
 		} else {
 			bm_debug("[fg_res] FG_DAEMON_CMD_SET_KERNEL_UISOC = %d %d GM3:%d\n",
 				daemon_ui_soc, gm.ui_soc, gm.disableGM30);
 			/* ac_update(&ac_main); */
-			battery_main.BAT_CAPACITY =
-				mtk_battery_clamp_ui_soc(gm.ui_soc);
+			battery_main.BAT_CAPACITY = gm.ui_soc;
 			battery_update(&battery_main);
 		}
 	}
@@ -4664,9 +4662,6 @@ void bmd_ctrl_cmd_from_user(void *nl_data, struct fgd_nl_msg_t *ret_msg)
 
 			rtc_ui_soc = 0;
 		}
-		if (rtc_ui_soc >= 100 && mtk_battery_is_ui_100_held(rtc_ui_soc))
-			rtc_ui_soc = 99;
-
 		gauge_dev_set_rtc_ui_soc(gm.gdev, rtc_ui_soc);
 		bm_debug(
 			"[fr] BATTERY_METER_CMD_SET_RTC_UI_SOC=%d\n",

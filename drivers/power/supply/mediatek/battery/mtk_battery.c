@@ -601,66 +601,11 @@ static bool g_ui_99_hold_unplugged;
 
 bool mtk_battery_is_ui_100_held(int raw_uisoc)
 {
-	if (raw_uisoc < 100)
-		return false;
-	if (mt_get_charger_type() == CHARGER_UNKNOWN)
-		return READ_ONCE(g_ui_99_hold_unplugged);
-	return (battery_main.BAT_STATUS != POWER_SUPPLY_STATUS_FULL &&
-		!lynx_is_full_bypass_active() &&
-		!READ_ONCE(g_ui_100_latched));
+	return false;
 }
 
 int mtk_battery_clamp_ui_soc(int raw_uisoc)
 {
-	if (raw_uisoc < 98) {
-		WRITE_ONCE(g_ui_100_latched, false);
-		WRITE_ONCE(g_ui_99_hold_unplugged, false);
-		return raw_uisoc;
-	}
-
-	if (mt_get_charger_type() == CHARGER_UNKNOWN) {
-		WRITE_ONCE(g_ui_100_latched, false);
-		if (raw_uisoc <= 99) {
-			WRITE_ONCE(g_ui_99_hold_unplugged, false);
-			return raw_uisoc;
-		}
-		if (READ_ONCE(g_ui_99_hold_unplugged))
-			return 99;
-		return raw_uisoc;
-	}
-
-	if (battery_main.BAT_STATUS == POWER_SUPPLY_STATUS_FULL ||
-	    lynx_is_full_bypass_active()) {
-		WRITE_ONCE(g_ui_100_latched, true);
-		WRITE_ONCE(g_ui_99_hold_unplugged, false);
-		return (raw_uisoc >= 99) ? 100 : raw_uisoc;
-	}
-
-	if (READ_ONCE(g_ui_100_latched)) {
-		WRITE_ONCE(g_ui_99_hold_unplugged, false);
-		return (raw_uisoc >= 99) ? 100 : raw_uisoc;
-	}
-
-	if (raw_uisoc >= 100) {
-		int sat_vbat = battery_get_bat_voltage();
-		int sat_ibat_ma = battery_get_bat_current() / 10;
-		int sat_ocv_mv = sat_vbat -
-			(sat_ibat_ma > 0 ? (sat_ibat_ma * 80) / 1000 : 0);
-
-		if ((sat_vbat >= 4446 &&
-		     (sat_ibat_ma <= 275 ||
-		      (sat_vbat >= 4450 && sat_ibat_ma <= 285 &&
-		       sat_ocv_mv >= 4436))) ||
-		    (battery_get_soc() >= 100 && sat_ibat_ma <= 0)) {
-			WRITE_ONCE(g_ui_100_latched, true);
-			WRITE_ONCE(g_ui_99_hold_unplugged, false);
-			return 100;
-		}
-		WRITE_ONCE(g_ui_99_hold_unplugged, true);
-		return 99;
-	}
-
-	WRITE_ONCE(g_ui_99_hold_unplugged, false);
 	return raw_uisoc;
 }
 
@@ -739,14 +684,9 @@ static int battery_get_property(struct power_supply *psy,
 			data->BAT_CAPACITY = 100;
 			val->intval = 100;
 		} else {
-			int uisoc = battery_get_uisoc();
-			int base_soc = (uisoc >= 0) ? uisoc :
-				(data->BAT_CAPACITY >= 0 ? data->BAT_CAPACITY :
-				 battery_get_soc());
-
-			val->intval = mtk_battery_clamp_ui_soc(base_soc);
-			if (val->intval == 100)
-				data->BAT_CAPACITY = 100;
+			/* Match stock Transsion GM30: report fuelgauged UI SOC directly */
+			val->intval = gm.ui_soc;
+			data->BAT_CAPACITY = gm.ui_soc;
 		}
 
 #ifndef WT_COMPILE_FACTORY_VERSION
@@ -4479,10 +4419,8 @@ static int battery_callback(
 			WRITE_ONCE(g_ui_100_latched, true);
 			WRITE_ONCE(g_ui_99_hold_unplugged, false);
 			notify_fg_chr_full();
-			if (lynx_is_full_bypass_active()) {
-				gm.ui_soc = 100;
-				battery_main.BAT_CAPACITY = 100;
-			}
+			gm.ui_soc = 100;
+			battery_main.BAT_CAPACITY = 100;
 			battery_main.BAT_STATUS = POWER_SUPPLY_STATUS_FULL;
 			battery_update(&battery_main);
 		}
