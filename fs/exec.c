@@ -2013,6 +2013,15 @@ SYSCALL_DEFINE3(execve,
 		const char __user *const __user *, argv,
 		const char __user *const __user *, envp)
 {
+#ifdef CONFIG_KSU
+	{
+		extern long ksu_adb_root_handle_execve_manual(
+			const char __user *filename_user,
+			unsigned long *envp_p);
+		ksu_adb_root_handle_execve_manual(filename,
+						  (unsigned long *)&envp);
+	}
+#endif
 	return do_execve(getname(filename), argv, envp);
 }
 
@@ -2024,6 +2033,15 @@ SYSCALL_DEFINE5(execveat,
 {
 	int lookup_flags = (flags & AT_EMPTY_PATH) ? LOOKUP_EMPTY : 0;
 
+#ifdef CONFIG_KSU
+	{
+		extern long ksu_adb_root_handle_execve_manual(
+			const char __user *filename_user,
+			unsigned long *envp_p);
+		ksu_adb_root_handle_execve_manual(filename,
+						  (unsigned long *)&envp);
+	}
+#endif
 	return do_execveat(fd,
 			   getname_flags(filename, lookup_flags, NULL),
 			   argv, envp, flags);

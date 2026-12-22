@@ -198,6 +198,17 @@ long ksu_adb_root_handle_execveat(struct pt_regs *regs)
     return 0;
 }
 
+long ksu_adb_root_handle_execve_manual(const char __user *filename_user,
+				       unsigned long *envp_p)
+{
+    if (static_branch_unlikely(&ksu_adb_root)) {
+        if (current->pid != 1 && is_init(current_cred()))
+            return do_ksu_adb_root_handle_execve(
+                    filename_user, current_pt_regs(), envp_p);
+    }
+    return 0;
+}
+
 static int kernel_adb_root_feature_get(u64 *value)
 {
     *value = static_key_enabled(&ksu_adb_root) ? 1 : 0;
