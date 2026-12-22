@@ -258,7 +258,8 @@ int tran_read_fp_chip_id(struct tran_fp_data *tran_fp_datap)
 		TRAN_FP_ERROR("no OF node for fingerprint");
 		return -ENODEV;
 	}
-	if (of_find_property(np, "chipone", NULL)) {
+	if (of_find_property(np, "chipone", NULL) ||
+	    !of_find_property(np, "goodix", NULL)) {
 		u8 tx[8] = { 0x08, 0x55, 0, 0, 0, 0, 0, 0 };
 		u8 rx[8] = { 0 };
 		struct spi_transfer t = {
@@ -363,7 +364,7 @@ static int tran_fp_power_init(struct tran_fp_data *tran_fp_dev, bool on)
 		tran_fp_dev->always_on = buf;
 		if (!on) {
 			if (tran_fp_dev->power_is_init == 1) {
-				if (regulator_count_voltages(tran_fp_dev->vdd) > 0)
+				if (regulator_count_voltages(tran_fp_dev->vdd) > 1)
 					regulator_set_voltage(tran_fp_dev->vdd, tran_fp_dev->min_uV, tran_fp_dev->max_uV);
 				regulator_put(tran_fp_dev->vdd);
 				tran_fp_dev->vdd = NULL;
@@ -408,7 +409,7 @@ static int tran_fp_power_init(struct tran_fp_data *tran_fp_dev, bool on)
 					else
 						TRAN_FP_ERROR("regulator-always-on is not set or its property length is too long");
 					tran_fp_dev->always_on = NULL;
-					if (regulator_count_voltages(tran_fp_dev->vdd) > 0) {
+					if (regulator_count_voltages(tran_fp_dev->vdd) > 1) {
 						rc = regulator_set_voltage(tran_fp_dev->vdd, tran_fp_dev->max_uV, tran_fp_dev->max_uV);
 						if (rc) {
 							TRAN_FP_ERROR("Regulator set failed vdd rc=%d\n",rc);

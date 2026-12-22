@@ -872,6 +872,21 @@
 		interrupt-parent = <0x01>;
 		phandle = <0x22>;
 
+		spi0_default {
+			phandle = <0x21b>;
+
+			pins_cmd_dat {
+				pinmux = <0x2401 0x2501 0x2601>;
+				drive-strength = <0x02>;
+			};
+
+			pins_mi {
+				pinmux = <0x2701>;
+				input-enable;
+				bias-pull-down;
+			};
+		};
+
 		aud_clk_mosi_off {
 			phandle = <0x42>;
 
@@ -1760,7 +1775,6 @@
 				};
 
 				ldo_vio28 {
-					compatible = "regulator-fixed";
 					regulator-name = "vio28";
 					regulator-min-microvolt = <0x2ab980>;
 					regulator-max-microvolt = <0x2ab980>;
@@ -2870,11 +2884,15 @@
 
 	spi0@1100a000 {
 		compatible = "mediatek,mt6765-spi";
+		#address-cells = <0x01>;
+		#size-cells = <0x00>;
 		mediatek,pad-select = <0x00>;
 		reg = <0x00 0x1100a000 0x00 0x1000>;
 		interrupts = <0x00 0x8a 0x04>;
 		clocks = <0x21 0x37 0x21 0x0c 0x30 0x1c>;
 		clock-names = "parent-clk\0sel-clk\0spi-clk";
+		pinctrl-names = "default";
+		pinctrl-0 = <0x21b>;
 		phandle = <0xe8>;
 	};
 
