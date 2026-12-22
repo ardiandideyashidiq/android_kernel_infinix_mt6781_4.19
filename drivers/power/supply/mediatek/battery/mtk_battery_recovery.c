@@ -105,6 +105,12 @@ int fg_bat_int2_lt_en;
 /* receive interrupt from mtk_battery.c */
 void wakeup_fg_algo_recovery(unsigned int intr_num)
 {
+	if (!pdata || !ptable) {
+		bm_err("%s: pdata/ptable not initialized, ignoring intr 0x%x\n",
+		       __func__, intr_num);
+		return;
+	}
+
 	if (fg_interrupt_check() == false)
 		return;
 
@@ -722,6 +728,9 @@ void fg_int_end_flow(unsigned int intr_no)
 
 void fg_temp_c_int_handler(void)
 {
+	if (!pdata || !ptable)
+		return;
+
 	/* int curr_temp; */
 	fg_construct_table_by_temp(true, ptable->temperature_tb1);
 	fg_construct_vboot(ptable->temperature_tb1);

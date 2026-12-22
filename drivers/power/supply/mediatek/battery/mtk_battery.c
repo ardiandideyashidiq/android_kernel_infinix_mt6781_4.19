@@ -5064,11 +5064,8 @@ static int __init battery_probe(struct platform_device *dev)
 		IS_ENABLED(CONFIG_MTK_DISABLE_GAUGE)) {
 		bm_err("disable GM 3.0\n");
 		disable_fg();
-	} 
-#if 0 	
-	else if (is_recovery_mode())
+	} else if (is_recovery_mode())
 		battery_recovery_init();
-#endif
 	mtk_battery_last_init(dev);
 
 
