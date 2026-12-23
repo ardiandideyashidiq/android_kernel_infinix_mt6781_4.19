@@ -40,29 +40,32 @@ static struct imgsensor_info_struct imgsensor_info = {
 		.max_framerate = 300,
 		.mipi_pixel_rate = 292800000,
 	},
+	/* X670: expose the binned GRBG readout for Camera2 RAW capture.
+	 * Full resolution produces 4-cell data without a Bayer remosaic.
+	 */
 	.cap = {
 		.pclk = 640000000,
 		.linelength = 5696,
 		.framelength = 3745,
 		.startx = 0,
 		.starty = 0,
-		.grabwindow_width = 4640,
-		.grabwindow_height = 3488,
+		.grabwindow_width = 2320,
+		.grabwindow_height = 1744,
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 300,
-		.mipi_pixel_rate = 585600000,
+		.mipi_pixel_rate = 292800000,
 	},
 	.cap1 = {
 		.pclk = 640000000,
 		.linelength = 5696,
-		.framelength = 4096,
+		.framelength = 3745,
 		.startx = 0,
 		.starty = 0,
-		.grabwindow_width = 4640,
-		.grabwindow_height = 3488,
+		.grabwindow_width = 2320,
+		.grabwindow_height = 1744,
 		.mipi_data_lp2hs_settle_dc = 85,
-		.max_framerate = 240,
-		.mipi_pixel_rate = 585600000,
+		.max_framerate = 300,
+		.mipi_pixel_rate = 292800000,
 	},
 	.normal_video = {
 		.pclk = 640000000,
@@ -149,7 +152,7 @@ static struct imgsensor_struct imgsensor = {
 
 static struct SENSOR_WINSIZE_INFO_STRUCT imgsensor_winsize_info[5] = {
 	{4672, 3512, 0,    8, 4672, 3496, 2336, 1748,   8, 2, 2320, 1744, 0, 0, 2320, 1744}, /* Preview */
-	{4672, 3512, 0,   10, 4672, 3492, 4672, 3492,  16, 2, 4640, 3488, 0, 0, 4640, 3488}, /* Capture */
+	{4672, 3512, 0,    8, 4672, 3496, 2336, 1748,   8, 2, 2320, 1744, 0, 0, 2320, 1744}, /* Capture */
 	{4672, 3512, 0,    8, 4672, 3496, 2336, 1748,   8, 2, 2320, 1744, 0, 0, 2320, 1744}, /* Video */
 	{4672, 3512, 0, 1032, 4672, 1448, 2336,  724, 528, 2, 1280,  720, 0, 0, 1280,  720}, /* HS Video */
 	{4672, 3512, 0, 1032, 4672, 1448, 2336,  724, 528, 2, 1280,  720, 0, 0, 1280,  720}, /* Slim Video */
@@ -1491,7 +1494,7 @@ static void preview_setting(void)
 		ARRAY_SIZE(hi1631q_preview_setting));
 }
 
-static void capture_setting(kal_uint16 currefps)
+static void __maybe_unused capture_setting(kal_uint16 currefps)
 {
 	if (currefps == 300)
 		hi1631q_table_write_cmos_sensor(hi1631q_capture_30_setting,
@@ -1629,7 +1632,7 @@ static kal_uint32 capture(MSDK_SENSOR_EXPOSURE_WINDOW_STRUCT *image_window,
 	}
 	imgsensor.autoflicker_en = KAL_FALSE;
 	spin_unlock(&imgsensor_drv_lock);
-	capture_setting(imgsensor.current_fps);
+	preview_setting();
 	return ERROR_NONE;
 }
 
