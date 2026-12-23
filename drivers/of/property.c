@@ -1041,8 +1041,16 @@ static int of_link_to_phandle(struct device *dev, struct device_node *sup_np,
 			sup_np = NULL;
 		}
 
-		if (of_find_property(sup_np, "compatible", NULL))
+		if (of_find_property(sup_np, "compatible", NULL)) {
+			if (of_device_is_compatible(sup_np, "regulator-fixed") &&
+			    sup_np->parent &&
+			    of_device_is_compatible(sup_np->parent,
+						    "mediatek,mt6358-regulator")) {
+				sup_np = of_get_next_parent(sup_np);
+				continue;
+			}
 			break;
+		}
 
 		sup_np = of_get_next_parent(sup_np);
 	}
