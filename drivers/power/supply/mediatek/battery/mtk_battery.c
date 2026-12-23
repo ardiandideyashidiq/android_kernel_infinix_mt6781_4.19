@@ -597,15 +597,20 @@ extern int charger_get_ichg(void);
 extern bool IS_STD_BATTERY;
 #define BATTERY_HEALTH_HOT_TEMP 48
 static bool g_ui_100_latched;
-static bool g_ui_99_hold_unplugged;
-
-bool mtk_battery_is_ui_100_held(int raw_uisoc)
+/* Keep the one-point recharge deadband out of GM30 and charger policy. */
+void mtk_battery_update_full_latch(int raw_uisoc)
 {
-	return false;
+	if (raw_uisoc < 99 || mt_get_charger_type() == CHARGER_UNKNOWN)
+		WRITE_ONCE(g_ui_100_latched, false);
+	else if (raw_uisoc == 100)
+		WRITE_ONCE(g_ui_100_latched, true);
 }
 
-int mtk_battery_clamp_ui_soc(int raw_uisoc)
+static int battery_display_soc(int raw_uisoc)
 {
+	if (raw_uisoc == 99 && READ_ONCE(g_ui_100_latched) &&
+	    mt_get_charger_type() != CHARGER_UNKNOWN)
+		return 100;
 	return raw_uisoc;
 }
 
@@ -679,14 +684,11 @@ static int battery_get_property(struct power_supply *psy,
 		} else if (mt_get_charger_type() != CHARGER_UNKNOWN &&
 			   lynx_is_full_bypass_active() &&
 			   gm.ui_soc >= 90 && battery_get_bat_voltage() >= 4350) {
-			WRITE_ONCE(g_ui_99_hold_unplugged, false);
 			gm.ui_soc = 100;
 			data->BAT_CAPACITY = 100;
 			val->intval = 100;
 		} else {
-			/* Match stock Transsion GM30: report fuelgauged UI SOC directly */
-			val->intval = gm.ui_soc;
-			data->BAT_CAPACITY = gm.ui_soc;
+			val->intval = battery_display_soc(READ_ONCE(gm.ui_soc));
 		}
 
 #ifndef WT_COMPILE_FACTORY_VERSION
@@ -779,7 +781,7 @@ static int battery_get_property(struct power_supply *psy,
 		val->intval *= 10;
 		break;
 	case POWER_SUPPLY_PROP_CAPACITY_LEVEL:
-		val->intval = check_cap_level(data->BAT_CAPACITY);
+		val->intval = check_cap_level(battery_display_soc(data->BAT_CAPACITY));
 		break;
 	case POWER_SUPPLY_PROP_SOC_DECIMAL_RATE:
 		mtk_get_prop_soc_decimal_rate(&val->intval);
@@ -789,7 +791,7 @@ static int battery_get_property(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_TIME_TO_FULL_NOW:
 		/* full or unknown must return 0 */
-		ret = check_cap_level(data->BAT_CAPACITY);
+		ret = check_cap_level(battery_display_soc(data->BAT_CAPACITY));
 		if ((ret == POWER_SUPPLY_CAPACITY_LEVEL_FULL) ||
 			(ret == POWER_SUPPLY_CAPACITY_LEVEL_UNKNOWN))
 			val->intval = 0;
@@ -2446,20 +2448,11 @@ signed int battery_get_ui_soc_centi(int *raw_ui_old_soc, int *fg_c_soc)
 	if (fg_c_soc)
 		*fg_c_soc = c_soc;
 
-	if (mt_get_charger_type() != CHARGER_UNKNOWN &&
-	    ((lynx_is_full_bypass_active() &&
-	      raw_uisoc >= 90 && battery_get_bat_voltage() >= 4350) ||
-	     ((READ_ONCE(g_ui_100_latched) ||
-	       battery_main.BAT_STATUS == POWER_SUPPLY_STATUS_FULL) &&
-	      raw_uisoc >= 99)))
+	if (battery_display_soc(raw_uisoc) == 100 ||
+	    (mt_get_charger_type() != CHARGER_UNKNOWN &&
+	     lynx_is_full_bypass_active() &&
+	     raw_uisoc >= 90 && battery_get_bat_voltage() >= 4350))
 		return 10000;
-
-	if (mtk_battery_is_ui_100_held(raw_uisoc)) {
-		int sat_c = clamp_t(int, c_soc, 9730, 9895);
-
-		/* Mirror sysfs 99% saturation hold smoothly across 99.64%..99.99% */
-		return 9964 + ((sat_c - 9730) * 35) / 165;
-	}
 
 	low = uisoc * 100;
 	high = (uisoc >= 100) ? 10000 : (low + 99);
@@ -4416,11 +4409,8 @@ static int battery_callback(
 	switch (event) {
 	case CHARGER_NOTIFY_EOC:
 		{
-			WRITE_ONCE(g_ui_100_latched, true);
-			WRITE_ONCE(g_ui_99_hold_unplugged, false);
+			mtk_battery_update_full_latch(100);
 			notify_fg_chr_full();
-			gm.ui_soc = 100;
-			battery_main.BAT_CAPACITY = 100;
 			battery_main.BAT_STATUS = POWER_SUPPLY_STATUS_FULL;
 			battery_update(&battery_main);
 		}
@@ -4441,6 +4431,7 @@ static int battery_callback(
 		break;
 	case CHARGER_NOTIFY_STOP_CHARGING:
 		{
+			WRITE_ONCE(g_ui_100_latched, false);
 			fg_sw_bat_cycle_accu();
 			battery_main.BAT_STATUS =
 			POWER_SUPPLY_STATUS_DISCHARGING;
@@ -4449,6 +4440,7 @@ static int battery_callback(
 		break;
 	case CHARGER_NOTIFY_ERROR:
 		{
+		WRITE_ONCE(g_ui_100_latched, false);
 /* charging enter error state */
 		battery_main.BAT_STATUS = POWER_SUPPLY_STATUS_NOT_CHARGING;
 		battery_update(&battery_main);

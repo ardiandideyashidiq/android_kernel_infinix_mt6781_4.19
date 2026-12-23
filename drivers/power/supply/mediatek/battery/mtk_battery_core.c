@@ -4433,6 +4433,7 @@ void bmd_ctrl_cmd_from_user(void *nl_data, struct fgd_nl_msg_t *ret_msg)
 			gm.ui_soc = 50;
 		else
 			gm.ui_soc = (daemon_ui_soc + 50) / 100;
+		mtk_battery_update_full_latch(gm.ui_soc);
 
 		/* when UISOC changes, check the diff time for smooth */
 		if (old_uisoc != gm.ui_soc) {
