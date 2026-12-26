@@ -242,15 +242,20 @@ static struct mtk_panel_params ext_params = {
 static int ili7835a_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 		void *handle, unsigned int level)
 {
-	char bl_tb[] = { 0x51, 0x00, 0x00 };
-	unsigned int bl_level;
+	static char bl_tb[] = { 0x51, 0x0f, 0xff };
 
-	if (level > 255)
-		level = 255;
+	/*
+	 * disp_aal_notify_backlight_changed() passes trans_level directly
+	 * (default trans-bits=10 -> 0..1023) without AALMain down-scaling to 0..255.
+	 */
+	if (level > 1023)
+		level = 1023;
+	/* ILI7835A blanks below 8/1023 (matches stock min active level 8). */
+	if (level > 0 && level < 8)
+		level = 8;
 
-	bl_level = (level * 1023) / 255;
-	bl_tb[1] = (bl_level >> 8) & 0x03;
-	bl_tb[2] = bl_level & 0xff;
+	bl_tb[1] = (level >> 8) & 0x03;
+	bl_tb[2] = level & 0xff;
 
 	if (!cb)
 		return -1;

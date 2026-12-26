@@ -168,8 +168,19 @@ static int getLedDespIndex(char *name)
 static int led_level_disp_set(struct mtk_led_data *s_led,
 	int brightness)
 {
+	int max_level = s_led->conf.max_level;
 
-	brightness = min(brightness, s_led->conf.max_level);
+#ifdef CONFIG_MTK_AAL_SUPPORT
+	/*
+	 * disp_aal_notify_backlight_changed() passes trans_level in
+	 * [0, (1 << trans_bits) - 1] (default 0..1023), while max_level
+	 * is parsed in [0, (1 << led_bits) - 1] (0..255).
+	 */
+	if (s_led->conf.trans_bits > s_led->conf.led_bits)
+		max_level = (((1 << s_led->conf.trans_bits) - 1) * max_level)
+			/ ((1 << s_led->conf.led_bits) - 1);
+#endif
+	brightness = min(brightness, max_level);
 	if (brightness == s_led->conf.level)
 		return 0;
 
