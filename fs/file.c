@@ -15,6 +15,7 @@
 #include <linux/slab.h>
 #include <linux/file.h>
 #include <linux/fdtable.h>
+#include <uapi/linux/close_range.h>
 #include <linux/bitops.h>
 #include <linux/spinlock.h>
 #include <linux/rcupdate.h>
@@ -647,21 +648,47 @@ int __close_fd(struct files_struct *files, unsigned fd)
 }
 EXPORT_SYMBOL(__close_fd); /* for ksys_close() */
 
+static void __range_cloexec(struct files_struct *cur_fds, unsigned int fd,
+			    unsigned int max_fd)
+{
+	struct fdtable *fdt;
+
+	spin_lock(&cur_fds->file_lock);
+	fdt = files_fdtable(cur_fds);
+	if (fdt->max_fds > 0) {
+		max_fd = min(max_fd, fdt->max_fds - 1);
+		if (fd <= max_fd)
+			bitmap_set(fdt->close_on_exec, fd, max_fd - fd + 1);
+	}
+	spin_unlock(&cur_fds->file_lock);
+}
+
 /**
  * __close_range() - Close all file descriptors in a given range.
  *
  * @fd:     starting file descriptor to close
  * @max_fd: last file descriptor to close
+ * @flags:  CLOSE_RANGE_CLOEXEC or 0
  *
  * This closes a range of file descriptors. All file descriptors
- * from @fd up to and including @max_fd are closed.
+ * from @fd up to and including @max_fd are closed (or marked close-on-exec
+ * when CLOSE_RANGE_CLOEXEC is specified).
  */
-int __close_range(struct files_struct *files, unsigned fd, unsigned max_fd)
+int __close_range(struct files_struct *files, unsigned int fd,
+		  unsigned int max_fd, unsigned int flags)
 {
 	unsigned int cur_max;
 
+	if (flags & ~CLOSE_RANGE_CLOEXEC)
+		return -EINVAL;
+
 	if (fd > max_fd)
 		return -EINVAL;
+
+	if (flags & CLOSE_RANGE_CLOEXEC) {
+		__range_cloexec(files, fd, max_fd);
+		return 0;
+	}
 
 	rcu_read_lock();
 	cur_max = files_fdtable(files)->max_fds;
