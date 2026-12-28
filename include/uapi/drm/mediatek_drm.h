@@ -470,6 +470,7 @@ struct DISP_PQ_PARAM {
 #define DRM_MTK_HDMI_GET_CAPABILITY	0x3D
 
 #define DRM_MTK_DEBUG_LOG			0x3E
+#define DRM_MTK_GET_PQ_CAPS			0x54
 
 enum MTKFB_DISPIF_TYPE {
 	DISPIF_TYPE_DBI = 0,
@@ -919,6 +920,13 @@ struct DISP_AAL_HIST {
 
 #define DRM_IOCTL_MTK_HDMI_GET_CAPABILITY     DRM_IOWR(DRM_COMMAND_BASE + \
 		DRM_MTK_HDMI_GET_CAPABILITY, unsigned int)
+
+struct mtk_drm_pq_caps_info {
+	unsigned int info[3];
+};
+
+#define DRM_IOCTL_MTK_GET_PQ_CAPS	DRM_IOWR(DRM_COMMAND_BASE + \
+		DRM_MTK_GET_PQ_CAPS, struct mtk_drm_pq_caps_info)
 
 #define MTK_DRM_ADVANCE
 #define MTK_DRM_FORMAT_DIM		fourcc_code('D', ' ', '0', '0')
