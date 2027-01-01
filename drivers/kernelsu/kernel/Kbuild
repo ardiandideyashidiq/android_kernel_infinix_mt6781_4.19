@@ -173,12 +173,13 @@ endif
 $(info -- KernelSU-Next tag: $(KSU_VERSION_TAG))
 ccflags-y += -DKSU_VERSION_TAG=\"$(KSU_VERSION_TAG)\"
 
-ifneq ($(CONFIG_KSU_UNIVERSAL_MANAGER),y)
-KSU_MANAGER_PACKAGE := kqvdie.zeykvw.hpbcyd
+ifdef KSU_MANAGER_PACKAGE
 ccflags-y += -DKSU_MANAGER_PACKAGE=\"$(KSU_MANAGER_PACKAGE)\"
-$(info -- KernelSU-Next Manager package name: $(KSU_MANAGER_PACKAGE) + com.rifsxd.ksunext)
-else
+$(info -- KernelSU-Next Manager package name: $(KSU_MANAGER_PACKAGE))
+else ifeq ($(CONFIG_KSU_UNIVERSAL_MANAGER),y)
 $(info -- KernelSU Universal Multi-Manager mode active)
+else
+$(info -- KernelSU-Next Manager package name: unpinned (signature-verified))
 endif
 
 ifndef KSU_NEXT_MANAGER_SIZE
