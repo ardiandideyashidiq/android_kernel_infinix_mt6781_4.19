@@ -170,6 +170,7 @@ static int apply_kernelsu_rules_fn(void *ptr)
     ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "file", "read");
     ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "file", "open");
     ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "file", "getattr");
+    ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "process", "getattr");
 
     // dumpsys, send fd
     ksu_allow(db, "domain", KERNEL_SU_DOMAIN, "fd", "use");

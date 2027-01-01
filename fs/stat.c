@@ -435,6 +435,14 @@ retry:
 	if (!error) {
 		struct inode *inode = d_backing_inode(path.dentry);
 
+#ifdef CONFIG_KSU_SUSFS_SUS_PATH
+		if (unlikely(inode->i_state & INODE_STATE_SUS_PATH) &&
+		    likely(current->susfs_task_state & TASK_STRUCT_NON_ROOT_USER_APP_PROC)) {
+			path_put(&path);
+			return -ENOENT;
+		}
+#endif
+
 		error = empty ? -ENOENT : -EINVAL;
 		/*
 		 * AFS mountpoints allow readlink(2) but are not symlinks

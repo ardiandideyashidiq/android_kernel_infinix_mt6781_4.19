@@ -131,6 +131,7 @@ int susfs_add_sus_path_v2(const char *target_pathname) {
 	struct hlist_node *tmp_node;
 	struct path p;
 	struct inode *inode = NULL;
+	const char *dev_type;
 	unsigned long target_ino;
 	int bkt, err;
 	bool update_hlist = false;
@@ -142,6 +143,15 @@ int susfs_add_sus_path_v2(const char *target_pathname) {
 	if (err) {
 		SUSFS_LOGE("Failed opening file '%s'\n", target_pathname);
 		return err;
+	}
+
+	dev_type = p.mnt->mnt_sb->s_type->name;
+	if (!strcmp(dev_type, "tmpfs") ||
+		!strcmp(dev_type, "fuse")) {
+		SUSFS_LOGE("target_pathname: '%s' cannot be added since its filesystem type is '%s'\n",
+						target_pathname, dev_type);
+		path_put(&p);
+		return -EINVAL;
 	}
 
 	inode = d_inode(p.dentry);

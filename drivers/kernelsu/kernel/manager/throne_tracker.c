@@ -11,6 +11,7 @@
 #include <linux/version.h>
 
 #include "policy/allowlist.h"
+#include "policy/uid_policy.h"
 #include "manager/apk_sign.h"
 #include "klog.h" // IWYU pragma: keep
 #include "manager/manager_identity.h"
@@ -19,6 +20,22 @@
 static DEFINE_MUTEX(throne_tracker_mutex);
 
 uid_t ksu_manager_appid = KSU_INVALID_APPID;
+
+void ksu_set_manager_appid(uid_t appid)
+{
+    bool changed;
+
+    mutex_lock(&ksu_uid_policy_mutex);
+    changed = ksu_manager_appid != appid;
+    if (changed) {
+        WRITE_ONCE(ksu_manager_appid, appid);
+        ksu_uid_policy_changed();
+    }
+    mutex_unlock(&ksu_uid_policy_mutex);
+
+    if (changed)
+        ksu_uid_policy_notify();
+}
 
 #define DATA_PATH_LEN 384 // 384 is enough for /data/app/<package>/base.apk
 
@@ -346,7 +363,7 @@ void track_throne(bool prune_only)
 		if (ksu_is_manager_appid_valid()) {
 			pr_info("manager is uninstalled, invalidate it!\n");
 			ksu_invalidate_manager_uid();
-			goto prune;
+			/* A single packages.list update can also install its replacement. */
 		}
 #ifndef KSU_MANAGER_PACKAGE
 		// Unpinned: package name unknown; rescan to find it

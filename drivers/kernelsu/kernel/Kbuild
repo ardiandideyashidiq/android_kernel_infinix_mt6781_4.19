@@ -25,6 +25,7 @@ endif
 kernelsu-objs += policy/allowlist.o
 kernelsu-objs += policy/app_profile.o
 kernelsu-objs += policy/feature.o
+kernelsu-objs += policy/uid_policy.o
 
 kernelsu-objs += runtime/boot_event.o
 kernelsu-objs += runtime/ksud_integration.o
@@ -142,9 +143,9 @@ $(info -- KernelSU-Next version fallback: $(KSU_VERSION_FALLBACK))
 KSU_VERSION := $(KSU_VERSION_FALLBACK)
 endif
 
-# Pin version to official v3.4.2 without legacy tag
-KSU_VERSION_OVERRIDE := 33355
-KSU_VERSION_TAG_OVERRIDE := v3.4.2
+# Pin version to official v3.5.0 without legacy tag
+KSU_VERSION_OVERRIDE := 33808
+KSU_VERSION_TAG_OVERRIDE := v3.5.0
 
 # Allow integrators to pin the reported version (e.g. when backporting
 # onto release branches where the commit count does not match releases)
